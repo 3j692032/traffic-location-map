@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>交通位置图制作工具 · 山边拾记</title>
+<title>交通位置图制作工具（直角方框版） · 山边拾记</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6f54'/%3E%3Cpath d='M32 50s15-13 15-24a15 15 0 0 0-30 0c0 11 15 24 15 24Z' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%23fff'/%3E%3C/svg%3E">
 <style>
 :root{
@@ -460,6 +460,7 @@ function hexA(hex, a){
   return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
 }
 function rr(ctx, x, y, w, h, r){
+  if(r <= 0){ ctx.beginPath(); ctx.rect(x, y, w, h); return; }
   r = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -1599,13 +1600,20 @@ function drawFeatures(ctx, info){
 /* ============================================================
  * 绘制：图面整饰（标题 / 指北针 / 比例尺 / 图例 / 名片）
  * ============================================================ */
-function panel(ctx, x, y, w, h, r, mm){
+// square=true：直角矩形方框（无倒角、无投影、清晰细实线），用于指北针 / 比例尺 / 图例
+function panel(ctx, x, y, w, h, r, mm, square){
+  const rad = square ? 0 : r;
   ctx.save();
-  ctx.shadowColor = 'rgba(10,22,16,0.22)'; ctx.shadowBlur = mm(2.2); ctx.shadowOffsetY = mm(0.65);
-  rr(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+  if(!square){
+    ctx.shadowColor = 'rgba(10,22,16,0.22)'; ctx.shadowBlur = mm(2.2); ctx.shadowOffsetY = mm(0.65);
+  }
+  rr(ctx, x, y, w, h, rad); ctx.fillStyle = square ? 'rgba(255,255,255,0.98)' : 'rgba(255,255,255,0.95)'; ctx.fill();
   ctx.restore();
   ctx.save();
-  rr(ctx, x, y, w, h, r); ctx.lineWidth = mm(0.22); ctx.strokeStyle = 'rgba(22,38,30,0.16)'; ctx.stroke();
+  rr(ctx, x, y, w, h, rad);
+  ctx.lineWidth = square ? mm(0.32) : mm(0.22);
+  ctx.strokeStyle = square ? 'rgba(22,38,30,0.62)' : 'rgba(22,38,30,0.16)';
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -1664,13 +1672,19 @@ function drawTitle(ctx, info){
 
 function drawNorth(ctx, info){
   const mm = v => v * info.pxmm;
-  const nw = mm(10.6), nh = mm(15.7), inset = mm(4);
+  const nw = mm(10.6), nh = mm(15.7), inset = mm(0.9);
   const x = info.mapW - inset - nw, y = inset, cx = x + nw / 2;
-  panel(ctx, x, y, nw, nh, mm(2.0), mm);
+  panel(ctx, x, y, nw, nh, 0, mm, true);
   ctx.save();
-  ctx.font = '800 ' + mm(3.7) + 'px ' + FONT;
+  // 严格裁在直角方框内，N 与箭头描边都不会越出方框
+  ctx.beginPath(); ctx.rect(x + mm(0.16), y + mm(0.16), nw - mm(0.32), nh - mm(0.32)); ctx.clip();
+  let nfs = mm(3.7);
+  ctx.font = '800 ' + nfs + 'px ' + FONT;
+  while(ctx.measureText('N').width > nw - mm(3.2) && nfs > mm(2.0)){
+    nfs -= mm(0.15); ctx.font = '800 ' + nfs + 'px ' + FONT;
+  }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#182a23';
-  ctx.fillText('N', cx, y + mm(4.4));
+  ctx.fillText('N', cx, y + mm(4.2));
   const tip = [cx, y + mm(6.8)], bl = [cx - mm(2.4), y + mm(14.0)], notch = [cx, y + mm(11.9)], br = [cx + mm(2.4), y + mm(14.0)];
   ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
   // 右半：白底描边
@@ -1697,7 +1711,7 @@ function fmtDist(v, L, withUnit){
   return withUnit ? s + ' ' + (km ? 'km' : 'm') : s;
 }
 function drawScaleBar(ctx, info){
-  const mm = v => v * info.pxmm, inset = mm(4);
+  const mm = v => v * info.pxmm, inset = mm(0.9);
   const L = niceFloor(info.spanX * 0.20);
   const barPx = L / info.mpp, barMm = barPx / mm(1);
   const denom = info.denom;
@@ -1712,9 +1726,9 @@ function drawScaleBar(ctx, info){
   const rH = rfs * 1.25, gap1 = mm(1.15), barH = mm(1.35), gap2 = mm(0.95), lH = lfs * 1.3;
   const barStart = padX + w0 / 2;
   const contentW = Math.max(rw, barStart + barPx + w2 / 2, barStart + barPx);
-  const w = contentW + padX, h = padT + rH + gap1 + barH + gap2 + lH + padB;
+  const w = contentW + padX * 2, h = padT + rH + gap1 + barH + gap2 + lH + padB;
   const x = inset, y = info.mapH - inset - h;
-  panel(ctx, x, y, w, h, mm(2.1), mm);
+  panel(ctx, x, y, w, h, 0, mm, true);
   ctx.fillStyle = '#1a2822'; ctx.font = '700 ' + rfs + 'px ' + FONT;
   ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   ctx.fillText(ratioText, x + padX, y + padT + rH / 2);
@@ -1734,7 +1748,7 @@ function drawScaleBar(ctx, info){
 }
 
 function drawLegend(ctx, info){
-  const mm = v => v * info.pxmm, inset = mm(4);
+  const mm = v => v * info.pxmm, inset = mm(0.9);
   const col = S.cfg.color, prov = PROVIDERS[info.prov];
   const has = { point: false, line: false, polygon: false };
   for(const f of S.data.features) has[f.kind] = true;
@@ -1760,9 +1774,9 @@ function drawLegend(ctx, info){
   const credH = creditLines.length * cfs * 1.5;
   const h = padT + titleH + mm(1.5) + items.length * rowH + (creditLines.length ? mm(2.4) + credH : 0) + padB;
   const x = info.mapW - inset - w, y = info.mapH - inset - h;
-  panel(ctx, x, y, w, h, mm(2.6), mm);
+  panel(ctx, x, y, w, h, 0, mm, true);
   // 标题
-  ctx.fillStyle = col; rr(ctx, x + padX, y + padT + titleH * 0.1, mm(0.95), titleH * 0.8, mm(0.45)); ctx.fill();
+  ctx.fillStyle = col; rr(ctx, x + padX, y + padT + titleH * 0.1, mm(0.95), titleH * 0.8, 0); ctx.fill();
   ctx.font = '800 ' + tfs + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#17271f';
   ctx.fillText('图 例', x + padX + mm(2.3), y + padT + titleH / 2 + mm(0.05));
   let cy = y + padT + titleH + mm(1.5);
@@ -1781,7 +1795,7 @@ function drawLegend(ctx, info){
       ctx.beginPath(); ctx.moveTo(sx + mm(0.4), midY); ctx.lineTo(sx + symW - mm(0.4), midY); ctx.stroke(); ctx.restore();
     } else {
       const bw = mm(5.6), bh = mm(3.8);
-      ctx.save(); rr(ctx, sx + (symW - bw) / 2, midY - bh / 2, bw, bh, mm(0.55));
+      ctx.save(); rr(ctx, sx + (symW - bw) / 2, midY - bh / 2, bw, bh, 0);
       ctx.fillStyle = hexA(col, 0.18); ctx.fill();
       ctx.lineWidth = mm(0.62); ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
     }
