@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>交通位置图制作工具 · 山边拾记</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231f6f54'/%3E%3Cpath d='M32 50s15-13 15-24a15 15 0 0 0-30 0c0 11 15 24 15 24Z' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#f1eee6; --paper:#ffffff; --ink:#17251e; --ink2:#4d5f56; --muted:#859289;
+  --line:#e6e2d7; --line2:#d7d2c5; --brand:#1f6f54; --brand-d:#175744; --brand-l:#e7f2ec;
+  --accent:#d9694c; --danger:#b83a2e;
+  --radius:16px; --shadow:0 12px 34px rgba(23,37,30,.09);
+  --font:"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei","Noto Sans SC","Source Han Sans SC",-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0; padding:0}
+body{
+  font-family:var(--font); color:var(--ink); min-height:100vh; -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 560px at 88% -12%, #e0efe6 0%, rgba(224,239,230,0) 62%),
+    radial-gradient(900px 520px at -8% 108%, #f4e9db 0%, rgba(244,233,219,0) 58%),
+    var(--bg);
+}
+[hidden],.hidden{display:none !important}
+button{font-family:inherit}
+::selection{background:rgba(31,111,84,.22)}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky; top:0; z-index:40; background:rgba(255,255,255,.84); backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); border-bottom:1px solid rgba(23,37,30,.08)}
+.topbar-in{max-width:1560px; margin:0 auto; padding:11px 24px; display:flex; align-items:center; gap:13px}
+.logo{width:40px; height:40px; border-radius:12px; flex:none; display:grid; place-items:center; background:linear-gradient(150deg,#2f9471 0%,#175744 100%); box-shadow:0 7px 16px rgba(31,111,84,.32)}
+.brand-title{font-size:18px; font-weight:800; letter-spacing:.03em; line-height:1.25}
+.brand-sub{font-size:12.3px; color:var(--muted); margin-top:2px; letter-spacing:.02em}
+.byline{margin-left:auto; display:flex; align-items:center; gap:8px; padding:4px 13px 4px 5px; border:1px solid var(--line); border-radius:999px; background:#fff; font-size:12.4px; font-weight:600; color:var(--ink2); white-space:nowrap}
+.byline img{width:26px; height:26px; border-radius:50%; object-fit:cover; display:block}
+
+/* ---------- layout ---------- */
+.layout{max-width:1560px; margin:0 auto; padding:20px 24px 40px; display:grid; grid-template-columns:388px minmax(0,1fr); gap:20px; align-items:start}
+.sidebar{display:flex; flex-direction:column; gap:14px; min-width:0}
+.card{background:rgba(255,255,255,.93); border:1px solid rgba(23,37,30,.08); border-radius:var(--radius); padding:16px 16px 15px; box-shadow:0 6px 22px rgba(23,37,30,.05)}
+.card-h{display:flex; align-items:center; gap:9px; margin-bottom:12px}
+.num{width:26px; height:24px; border-radius:8px; background:var(--brand-l); color:var(--brand-d); font-weight:800; font-size:12px; display:grid; place-items:center; letter-spacing:.03em; flex:none}
+.card-h h2{font-size:14.5px; margin:0; font-weight:800; letter-spacing:.04em}
+.hint-r{margin-left:auto; font-size:11.5px; color:var(--muted); letter-spacing:.02em}
+.hint{margin:0; font-size:11.9px; line-height:1.65; color:var(--muted)}
+.hint b{color:var(--ink2); font-weight:700}
+.divider{height:1px; background:linear-gradient(90deg, rgba(23,37,30,.10), rgba(23,37,30,.03)); margin:13px 0 12px}
+
+/* ---------- form controls ---------- */
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field>span{font-size:12.2px; color:var(--ink2); font-weight:600; letter-spacing:.02em}
+input[type=text],input[type=number],select{
+  height:36px; border:1px solid var(--line2); border-radius:10px; padding:0 10px; font:inherit; font-size:13px; color:var(--ink);
+  background:#fff; outline:none; transition:border-color .15s, box-shadow .15s; width:100%; min-width:0;
+}
+select{padding-right:6px; cursor:pointer}
+input:hover,select:hover{border-color:#b9c8be}
+input:focus,select:focus{border-color:var(--brand); box-shadow:0 0 0 3px rgba(31,111,84,.14)}
+input::placeholder{color:#a9b3ad}
+.grid2{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.input-group{display:flex}
+.input-group input{border-radius:10px 0 0 10px; border-right:0; flex:1}
+.input-group select{width:auto; flex:none; border-radius:0 10px 10px 0; background:#f6f9f7; padding:0 4px 0 8px}
+.input-group.sel-first select{border-radius:10px 0 0 10px; border-right:1px solid var(--line2); padding:0 6px 0 10px}
+.input-group.sel-first input{border-radius:0 10px 10px 0; border-right:1px solid var(--line2); border-left:0; padding-left:9px}
+.input-group.sel-first input:disabled{background:#f4f6f5; color:#9aa7a0}
+.grat-sub{margin:3px 0 1px 45px}
+
+.btn{appearance:none; border:1px solid transparent; border-radius:11px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:7px; transition:transform .15s, box-shadow .15s, background .15s, border-color .15s, color .15s; white-space:nowrap; font-size:13px; letter-spacing:.02em}
+.btn:disabled{opacity:.48; cursor:not-allowed; transform:none !important; box-shadow:none !important}
+.btn.primary{background:linear-gradient(135deg,#268463 0%,#175744 100%); color:#fff; height:46px; width:100%; font-size:14.5px; box-shadow:0 9px 20px rgba(31,111,84,.28)}
+.btn.primary:hover:not(:disabled){transform:translateY(-1px); box-shadow:0 12px 24px rgba(31,111,84,.34)}
+.btn.primary:active:not(:disabled){transform:translateY(0)}
+.btn.ghost{background:#fff; border-color:var(--line2); color:var(--ink2); height:36px; padding:0 13px; font-weight:600}
+.btn.ghost:hover:not(:disabled){border-color:#b3c6ba; color:var(--ink); background:#f8fbf9}
+.btn.sm{height:33px; padding:0 12px; font-size:12.5px}
+.row{display:flex; align-items:center}
+.gap8{gap:8px}
+.mt10{margin-top:10px}
+
+/* ---------- drop zone ---------- */
+.dropzone{display:flex; align-items:center; gap:11px; padding:11px 12px; border:1.5px dashed #bfd0c5; border-radius:12px; background:linear-gradient(180deg,#fbfdfc,#f2f8f4); cursor:pointer; transition:border-color .15s, background .15s, box-shadow .15s; outline:none}
+.dropzone:hover,.dropzone:focus-visible{border-color:var(--brand); background:#eef7f2}
+.dropzone.over{border-color:var(--brand); background:#e3f2ea; box-shadow:0 0 0 3px rgba(31,111,84,.14)}
+.dz-ic{width:36px; height:36px; border-radius:10px; background:#fff; border:1px solid #dbe7e0; display:grid; place-items:center; color:var(--brand); flex:none}
+.dz-tx{display:flex; flex-direction:column; gap:3px; min-width:0}
+.dz-tx b{font-size:13.2px; font-weight:700; letter-spacing:.01em}
+.dz-tx span{font-size:11.6px; color:var(--muted)}
+
+.datainfo{margin-top:10px; padding:9px 11px; border-radius:11px; background:#f5f9f6; border:1px solid #e0ebe4}
+.di-top{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+.di-name{font-size:12.6px; font-weight:700; color:var(--ink); max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.badge{font-size:11px; font-weight:700; color:var(--brand-d); background:#e2f1e8; border-radius:999px; padding:2px 8px; white-space:nowrap}
+.di-sub{margin-top:5px; font-size:11.5px; color:var(--ink2); line-height:1.55}
+
+/* ---------- provider grid ---------- */
+.prov-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.prov{appearance:none; text-align:left; padding:8px 10px 8px; border:1px solid var(--line); border-radius:11px; background:#fff; cursor:pointer; transition:border-color .15s, background .15s, box-shadow .15s; min-width:0}
+.prov b{display:block; font-size:12.6px; font-weight:700; color:var(--ink); letter-spacing:.01em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.prov span{display:block; margin-top:2px; font-size:10.8px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.prov:hover{border-color:#b9cbc0; background:#fafcfb}
+.prov.active{border-color:var(--brand); background:#eef7f2; box-shadow:inset 0 0 0 1px var(--brand)}
+.prov.active b{color:var(--brand-d)}
+
+/* ---------- chips / swatches / switches ---------- */
+.mini-chips{display:flex; flex-wrap:wrap; gap:6px; margin-top:9px}
+.mini-chip{appearance:none; border:1px solid var(--line2); background:#fff; color:var(--ink2); font-size:11.8px; font-weight:600; border-radius:999px; padding:4px 11px; cursor:pointer; transition:.15s}
+.mini-chip:hover{border-color:#b3c6ba; color:var(--ink)}
+.mini-chip.active{background:var(--brand); border-color:var(--brand); color:#fff}
+.swatches{display:flex; gap:11px; align-items:center; padding:2px 0 1px}
+.swatch{width:26px; height:26px; border-radius:50%; border:0; cursor:pointer; padding:0; box-shadow:inset 0 0 0 2px rgba(255,255,255,.55), 0 2px 5px rgba(20,30,25,.18); transition:transform .12s}
+.swatch:hover{transform:scale(1.08)}
+.swatch.active{box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--brand), 0 3px 8px rgba(20,30,25,.22)}
+.toggles{display:flex; flex-direction:column; gap:9px; margin-top:13px; padding-top:12px; border-top:1px dashed var(--line)}
+.switch{display:inline-flex; align-items:center; gap:9px; cursor:pointer; font-size:12.6px; color:var(--ink2); user-select:none}
+.switch input{position:absolute; opacity:0; width:0; height:0}
+.switch .track{width:36px; height:21px; border-radius:999px; background:#cfd8d3; position:relative; transition:background .18s; flex:none}
+.switch .track::after{content:""; position:absolute; left:2.5px; top:2.5px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .18s}
+.switch input:checked + .track{background:var(--brand)}
+.switch input:checked + .track::after{transform:translateX(15px)}
+.switch input:focus-visible + .track{box-shadow:0 0 0 3px rgba(31,111,84,.22)}
+.export-btns{display:flex; flex-direction:column; gap:8px; margin-top:13px}
+.export-btns .btn.ghost{height:38px; width:100%}
+
+/* ---------- brand mini card (always in page) ---------- */
+.brand-mini{background:linear-gradient(160deg,#f5faf7 0%,#e9f3ed 100%); border:1px solid #d3e5db; border-radius:16px; padding:14px 14px 13px}
+.brand-mini-top{display:flex; align-items:flex-start; gap:11px}
+.brand-mini img.av{width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid #fff; box-shadow:0 3px 9px rgba(23,37,30,.16); flex:none; display:block}
+.brand-mini h4{margin:0; font-size:15px; font-weight:800; display:flex; align-items:center; gap:7px; letter-spacing:.02em; color:#123227}
+.tag-wx{font-size:10.5px; background:var(--brand); color:#fff; padding:2px 7px; border-radius:999px; font-weight:600; letter-spacing:.03em; white-space:nowrap}
+.brand-mini p{margin:6px 0 0; font-size:12.1px; line-height:1.68; color:var(--ink2)}
+.brand-mini-bottom{display:flex; align-items:center; gap:11px; margin-top:11px; padding-top:11px; border-top:1px dashed #c6dbd0}
+.brand-mini-bottom img{width:82px; height:82px; border-radius:12px; background:#fff; padding:4px; border:1px solid #d7e5de; flex:none; display:block}
+.brand-mini-bottom span{font-size:11.7px; color:var(--ink2); line-height:1.75}
+
+/* ---------- stage (preview) ---------- */
+.stage-card{position:sticky; top:76px; background:rgba(255,255,255,.92); border:1px solid rgba(23,37,30,.08); border-radius:20px; box-shadow:var(--shadow); overflow:hidden; min-width:0}
+.stage-head{display:flex; align-items:center; gap:10px; padding:12px 18px; border-bottom:1px solid rgba(23,37,30,.07); flex-wrap:wrap}
+.stage-head h3{margin:0; font-size:14px; font-weight:800; letter-spacing:.04em; white-space:nowrap}
+.chips{display:flex; gap:6px; flex-wrap:wrap; min-width:0}
+.chip{font-size:11.7px; color:var(--ink2); background:#f3f6f4; border:1px solid #e2eae5; padding:4px 9px; border-radius:999px; font-variant-numeric:tabular-nums; white-space:nowrap}
+.tools{margin-left:auto; display:flex; align-items:center; gap:6px}
+.icon-btn{width:32px; height:32px; border-radius:9px; border:1px solid var(--line2); background:#fff; cursor:pointer; font-size:17px; line-height:1; color:var(--ink2); display:grid; place-items:center; transition:.15s; padding:0}
+.icon-btn:hover:not(:disabled){border-color:#b3c6ba; color:var(--ink); background:#f7faf8}
+.icon-btn:disabled{opacity:.42; cursor:not-allowed}
+.tool-text{height:32px; padding:0 12px; border-radius:9px; border:1px solid var(--line2); background:#fff; cursor:pointer; font-size:12.3px; font-weight:600; color:var(--ink2); transition:.15s}
+.tool-text:hover:not(:disabled){border-color:#b3c6ba; color:var(--ink); background:#f7faf8}
+.tool-text:disabled{opacity:.42; cursor:not-allowed}
+.stage-body{padding:22px; position:relative; background:
+  radial-gradient(circle at 1px 1px, rgba(23,37,30,.075) 1px, transparent 0) 0 0/18px 18px,
+  linear-gradient(180deg,#f4f1e9 0%,#ede9df 100%);}
+.canvas-wrap{max-width:940px; margin:0 auto; display:flex; justify-content:center; align-items:center; min-height:200px}
+#mapCanvas{display:block; border-radius:6px; box-shadow:0 20px 44px rgba(20,32,26,.24), 0 2px 6px rgba(20,32,26,.12); cursor:grab; background:#fff; touch-action:none; user-select:none; -webkit-user-select:none}
+#mapCanvas.dragging{cursor:grabbing}
+.empty-state{width:100%; aspect-ratio:4/3; max-height:480px; border:2px dashed #c9d4cd; border-radius:16px; background:rgba(255,255,255,.72); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9px; text-align:center; padding:24px}
+.empty-ic{width:58px; height:58px; border-radius:18px; background:#e4f1ea; color:var(--brand); display:grid; place-items:center; margin-bottom:4px}
+.empty-state b{font-size:15px; font-weight:800; letter-spacing:.02em}
+.empty-state span{font-size:12.6px; color:var(--muted); max-width:340px; line-height:1.6}
+.empty-btns{display:flex; gap:9px; margin-top:8px}
+.empty-btns .btn.primary{width:auto; height:38px; padding:0 20px; font-size:13.5px}
+.empty-btns .btn.ghost{height:38px; padding:0 18px}
+.busy-overlay{position:absolute; inset:0; z-index:6; background:rgba(243,240,232,.76); backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); display:flex; align-items:center; justify-content:center; opacity:0; pointer-events:none; transition:opacity .2s}
+.busy-overlay.show{opacity:1; pointer-events:auto}
+.busy-box{display:flex; align-items:center; gap:12px; background:#fff; border:1px solid rgba(23,37,30,.10); border-radius:14px; padding:13px 18px; box-shadow:0 16px 36px rgba(20,32,26,.18); font-size:13.2px; font-weight:600; color:var(--ink); max-width:86%}
+.spinner{width:19px; height:19px; border-radius:50%; border:2.5px solid #d5e5dd; border-top-color:var(--brand); animation:spin .8s linear infinite; flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.stage-foot{display:flex; align-items:center; gap:12px; padding:10px 18px; border-top:1px solid rgba(23,37,30,.07); font-size:12px; color:var(--ink2); flex-wrap:wrap; background:#fff}
+.hint-mid{color:var(--muted); font-size:11.6px; margin:0 auto}
+.tile-status{margin-left:auto; display:inline-flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; white-space:nowrap}
+.tile-status::before{content:""; width:7px; height:7px; border-radius:50%; background:#b9c3bd; flex:none}
+.tile-status.ok::before{background:#2b9a6f}
+.tile-status.busy::before{background:#e0a12f; animation:pulse 1s ease-in-out infinite}
+.tile-status.warn::before{background:#e0a12f}
+.tile-status.err{color:var(--danger); font-weight:600}
+.tile-status.err::before{background:#d24a3b}
+@keyframes pulse{50%{opacity:.35}}
+
+/* ---------- toast ---------- */
+#toastWrap{position:fixed; left:50%; bottom:26px; transform:translateX(-50%); display:flex; flex-direction:column; align-items:center; gap:8px; z-index:100; pointer-events:none; width:max-content; max-width:92vw}
+.toast{background:rgba(23,37,30,.94); color:#fff; padding:10px 16px; border-radius:12px; font-size:13px; line-height:1.5; box-shadow:0 12px 32px rgba(0,0,0,.26); animation:toastIn .22s ease; max-width:100%}
+.toast.ok{background:#175744}
+.toast.warn{background:#8a5a12}
+.toast.err{background:#8f2c23}
+@keyframes toastIn{from{opacity:0; transform:translateY(6px) scale(.98)} to{opacity:1; transform:none}}
+
+/* ---------- responsive ---------- */
+@media (min-width:981px) and (max-height:860px){
+  .stage-body{padding:12px 16px}
+  .stage-head{padding:8px 16px}
+  .stage-foot{padding:7px 16px}
+}
+@media (max-width:1180px){
+  .layout{grid-template-columns:356px minmax(0,1fr); gap:16px; padding:16px 16px 32px}
+}
+@media (max-width:980px){
+  .layout{grid-template-columns:1fr; padding:12px 12px 28px}
+  .stage-card{position:static; order:-1; top:auto}
+  .stage-body{padding:14px}
+  .brand-sub{display:none}
+  .byline{padding:4px 10px 4px 4px}
+  .hint-mid{display:none}
+  .card{padding:15px 14px 14px}
+}
+@media (max-width:520px){
+  .topbar-in{padding:10px 14px}
+  .brand-title{font-size:16px}
+  .byline span{display:none}
+  .byline{padding:4px}
+  .grid2{grid-template-columns:1fr}
+  .chips{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4Z"/><path d="M9 4v13M15 6.5v13"/></svg>
+    </div>
+    <div>
+      <div class="brand-title">交通位置图制作工具</div>
+      <div class="brand-sub">点 / 线 / 面项目位置 · 高德（自动纠偏）· Esri · 天地图 · OSM 底图 · 经纬网 / 指北针 / 比例尺 / 图例 · 300 ppi 高清导出</div>
+    </div>
+    <div class="byline"><img id="byAvatar" alt="山边拾记头像"><span>山边拾记 出品</span></div>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ sidebar ============ -->
+  <aside class="sidebar">
+
+    <!-- 01 项目位置 -->
+    <section class="card">
+      <div class="card-h"><span class="num">01</span><h2>项目位置</h2><span class="hint-r">点 / 线 / 面</span></div>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入项目位置文件">
+        <div class="dz-ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+        <div class="dz-tx"><b>点击选择，或把文件拖到这里</b><span>支持 GeoJSON、KML、KMZ、SHP（可带 .dbf / .prj）、CSV</span></div>
+      </div>
+      <input type="file" id="fileInput" accept=".geojson,.json,.kml,.kmz,.shp,.dbf,.prj,.csv,.txt,.tsv" multiple hidden>
+      <div id="dataInfo" class="datainfo" hidden></div>
+      <div class="row gap8 mt10">
+        <button class="btn ghost sm" id="btnDemo" type="button">加载示例数据</button>
+        <button class="btn ghost sm" id="btnClear" type="button">清空</button>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <span>输入数据的坐标系</span>
+        <select id="selInputCrs">
+          <option value="wgs84">WGS84 / CGCS2000（GeoJSON、KML 默认）</option>
+          <option value="gcj02">GCJ-02（高德、腾讯地图坐标）</option>
+        </select>
+      </div>
+      <p class="hint" style="margin-top:8px">导图时底图统一到 WGS84：高德瓦片自动做 GCJ-02 → WGS84 纠偏，项目数据、经纬网与经纬度标注完全对齐。输入数据请提供经纬度坐标；SHP 请同时选中同名 .dbf（取名称）和 .prj（取坐标系，高斯/UTM 投影会自动反算）；KMZ 会在浏览器内直接解压读取。</p>
+    </section>
+
+    <!-- 02 底图 -->
+    <section class="card">
+      <div class="card-h"><span class="num">02</span><h2>底图</h2><span class="hint-r">在线瓦片</span></div>
+      <div class="prov-grid" id="provGrid" role="radiogroup" aria-label="底图选择"></div>
+      <div class="field" style="margin-top:10px">
+        <span>底图字号</span>
+        <select id="selFontSize">
+          <option value="std">标准（原始瓦片）</option>
+          <option value="big">大字版（注记约 2×）</option>
+          <option value="huge">超大字版（注记约 4×，底图略糊）</option>
+        </select>
+      </div>
+      <div class="field hidden" id="tdtKeyRow" style="margin-top:10px">
+        <span>天地图服务密钥（tk）</span>
+        <input type="text" id="inpTk" placeholder="在天地图官网免费申请后粘贴到这里" autocomplete="off" spellcheck="false">
+      </div>
+      <p class="hint" id="provNote" style="margin-top:9px"></p>
+    </section>
+
+    <!-- 03 图面范围与版式 -->
+    <section class="card">
+      <div class="card-h"><span class="num">03</span><h2>图面范围与版式</h2></div>
+      <div class="grid2">
+        <div class="field">
+          <span>外扩距离（四边）</span>
+          <div class="input-group">
+            <input type="number" id="bufVal" value="1" min="0" step="0.1" inputmode="decimal" aria-label="外扩距离">
+            <select id="bufUnit" aria-label="外扩距离单位"><option value="km">km</option><option value="m">m</option></select>
+          </div>
+        </div>
+        <div class="field">
+          <span>图幅长宽比</span>
+          <select id="selAspect">
+            <option value="auto">自动（按数据范围）</option>
+            <option value="1">1 : 1 方形</option>
+            <option value="1.3333333">4 : 3</option>
+            <option value="1.5">3 : 2</option>
+            <option value="1.7777778">16 : 9</option>
+            <option value="0.75">3 : 4 竖版</option>
+          </select>
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <span>比例尺</span>
+        <div class="input-group sel-first">
+          <select id="selScaleMode" aria-label="比例尺模式">
+            <option value="auto">自动（按数据与外扩）</option>
+            <option value="manual">手动 1 :</option>
+          </select>
+          <input type="number" id="inpScaleDenom" min="50" max="2000000" step="100" placeholder="分母，如 5000" inputmode="numeric" aria-label="比例尺分母" disabled>
+        </div>
+      </div>
+      <p class="hint" id="autoScaleHint" style="margin-top:6px">比例尺自动按数据范围与外扩距离计算；切换到「手动 1 :」可指定固定比例尺（分母），图面范围随图幅宽度换算，预览可拖动平移。</p>
+      <div class="mini-chips" id="bufChips" aria-label="常用外扩距离">
+        <button type="button" class="mini-chip" data-m="500">500 m</button>
+        <button type="button" class="mini-chip" data-m="1000">1 km</button>
+        <button type="button" class="mini-chip" data-m="2000">2 km</button>
+        <button type="button" class="mini-chip" data-m="3000">3 km</button>
+        <button type="button" class="mini-chip" data-m="5000">5 km</button>
+      </div>
+      <p class="hint" id="rangeInfo" style="margin-top:9px">图面范围约 —</p>
+
+      <div class="divider"></div>
+
+      <div class="field">
+        <span>主标题</span>
+        <input type="text" id="inpTitle" maxlength="24" value="交通位置图" autocomplete="off">
+      </div>
+      <div class="field" style="margin-top:10px">
+        <span>副标题（可选）</span>
+        <input type="text" id="inpSubtitle" maxlength="40" placeholder="如：××工程建设项目" autocomplete="off">
+      </div>
+      <div class="field" style="margin-top:11px">
+        <span>项目要素配色</span>
+        <div class="swatches" id="swatches"></div>
+      </div>
+      <div class="toggles">
+        <label class="switch"><input type="checkbox" id="chkTitle" checked><span class="track"></span><span class="lbl">显示主副标题</span></label>
+        <label class="switch"><input type="checkbox" id="chkLabels" checked><span class="track"></span><span class="lbl">显示要素名称注记</span></label>
+        <label class="switch"><input type="checkbox" id="chkGrat"><span class="track"></span><span class="lbl">显示经纬度网（图框刻度 + 经纬度标注）</span></label>
+        <div class="field grat-sub" id="gratSub" hidden>
+          <span>经纬度网样式</span>
+          <select id="selGratStyle">
+            <option value="frame">图框刻度 + 框外经纬度标注（参考样式）</option>
+            <option value="lines">内部经纬网 + 图框刻度 + 标注</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 输出 -->
+    <section class="card">
+      <div class="card-h"><span class="num">04</span><h2>导出设置</h2><span class="hint-r">PNG · 300 ppi</span></div>
+      <div class="grid2">
+        <div class="field">
+          <span>成品宽度（cm）</span>
+          <input type="number" id="inpWidth" min="12" max="30" step="0.5" value="16" inputmode="decimal">
+        </div>
+        <div class="field">
+          <span>输出分辨率</span>
+          <select id="selDpi">
+            <option value="150">150 ppi（草稿）</option>
+            <option value="200">200 ppi</option>
+            <option value="300" selected>300 ppi（推荐印刷）</option>
+            <option value="600">600 ppi（高清）</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint" id="outInfo" style="margin-top:9px">导入数据后自动计算输出尺寸</p>
+      <div class="export-btns">
+        <button class="btn primary" id="btnExport" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+          <span id="btnExportLabel">导出 PNG（300 ppi）</span>
+        </button>
+        <button class="btn ghost" id="btnCopy" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+          复制图片到剪贴板
+        </button>
+      </div>
+      <p class="hint" style="margin-top:10px">PNG 已写入打印分辨率（pHYs 元数据），插入 Word / WPS 按所选 ppi 的物理尺寸显示；切换 300 / 600 ppi 只让像素更密，版面与底图注记的字号（纸面 mm）保持不变；指北针固定在右上角、比例尺在左下角、图例在右下角。</p>
+    </section>
+
+    <!-- 公众号名片（页面常驻） -->
+    <footer class="brand-mini" aria-label="山边拾记公众号名片">
+      <div class="brand-mini-top">
+        <img class="av" id="smAvatar" alt="山边拾记头像">
+        <div>
+          <h4>山边拾记 <span class="tag-wx">微信公众号</span></h4>
+          <p id="bdIntro">关注公众号，获取更多 GIS 实用工具、工程计算表、规范条文解读与避坑实录。</p>
+        </div>
+      </div>
+      <div class="brand-mini-bottom">
+        <img id="smQr" alt="山边拾记公众号二维码">
+        <span>微信扫一扫关注「山边拾记」<br>或在微信搜索公众号「山边拾记」<br>进入主页点击「关注」即可</span>
+      </div>
+    </footer>
+  </aside>
+
+  <!-- ============ stage ============ -->
+  <section class="stage-card" aria-label="成图预览">
+    <div class="stage-head">
+      <h3>成图预览</h3>
+      <div class="chips">
+        <span class="chip" id="chipRange">图面 —</span>
+        <span class="chip" id="chipScale">比例尺 —</span>
+        <span class="chip" id="chipSize">图幅 —</span>
+      </div>
+      <div class="tools">
+        <button class="icon-btn" id="btnZoomOut" type="button" title="缩小图面" aria-label="缩小图面">−</button>
+        <button class="icon-btn" id="btnZoomIn" type="button" title="放大图面" aria-label="放大图面">＋</button>
+        <button class="tool-text" id="btnFit" type="button" title="恢复按外扩距离自动构图">适配范围</button>
+      </div>
+    </div>
+    <div class="stage-body">
+      <div class="canvas-wrap" id="canvasWrap">
+        <div class="empty-state" id="emptyState" style="display:none">
+          <div class="empty-ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></svg></div>
+          <b>还没有项目位置数据</b>
+          <span>导入 GeoJSON / KML / KMZ / SHP / CSV（经纬度）文件，或先加载示例数据看看成图效果。</span>
+          <div class="empty-btns">
+            <button class="btn primary" id="btnEmptyDemo" type="button">加载示例</button>
+            <button class="btn ghost" id="btnEmptyPick" type="button">选择文件</button>
+          </div>
+        </div>
+        <canvas id="mapCanvas" aria-label="交通位置图成图预览"></canvas>
+      </div>
+      <div class="busy-overlay" id="busyOverlay" aria-hidden="true">
+        <div class="busy-box"><span class="spinner"></span><span id="busyText">正在导出…</span></div>
+      </div>
+    </div>
+    <div class="stage-foot">
+      <span id="coordOut">光标：—</span>
+      <span class="hint-mid">拖动平移 · 滚轮缩放 · 双击放大</span>
+      <span class="tile-status" id="tileStatus">底图：等待数据</span>
+    </div>
+  </section>
+</main>
+
+<div id="toastWrap" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+ * 基础工具
+ * ============================================================ */
+const $  = (s, el) => (el || document).querySelector(s);
+const $$ = (s, el) => Array.prototype.slice.call((el || document).querySelectorAll(s));
+const RAD = Math.PI / 180, DEG = 180 / Math.PI;
+const MPD = 6378137 * Math.PI / 180;          // 每度约 111319.49 m
+const TILE0 = 2 * Math.PI * 6378137 / 256;    // z0 时每像素约 156543.03 m
+const FONT = '"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei",sans-serif';
+const ZMIN = 0.25, ZMAX = 6;
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const fmtInt = n => Number(n).toLocaleString('en-US');
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hexA(hex, a){
+  let h = String(hex).replace('#','');
+  if(h.length === 3) h = h.split('').map(c => c + c).join('');
+  const n = parseInt(h, 16);
+  return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function rr(ctx, x, y, w, h, r){
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.arcTo(x + w, y, x + w, y + r, r);
+  ctx.lineTo(x + w, y + h - r); ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+  ctx.lineTo(x + r, y + h); ctx.arcTo(x, y + h, x, y + h - r, r);
+  ctx.lineTo(x, y + r); ctx.arcTo(x, y, x + r, y, r);
+  ctx.closePath();
+}
+function niceDenom(d){
+  if(d >= 100000) return Math.round(d / 1000) * 1000;
+  if(d >= 10000)  return Math.round(d / 100) * 100;
+  if(d >= 1000)   return Math.round(d / 10) * 10;
+  return Math.max(1, Math.round(d));
+}
+function safeName(s){
+  return String(s).replace(/[\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || '交通位置图';
+}
+function wrapText(ctx, text, maxW){
+  const lines = [];
+  const TK = /（[^）]{1,12}）|\([^)]{1,12}\)|[A-Za-z0-9@._\-–—&/:'’]+|\s+|[^\sA-Za-z0-9@._\-–—&/:'’]/g;
+  for(const para of String(text).split('\n')){
+    const tokens = para.match(TK) || [];
+    let cur = '';
+    for(const tk of tokens){
+      const test = cur + tk;
+      if(cur && ctx.measureText(test).width > maxW){
+        if(/^[，。、；：！？）》」』”’%]$/.test(tk)){ lines.push(test); cur = ''; }
+        else if(/^\s+$/.test(tk)){ lines.push(cur.replace(/\s+$/, '')); cur = ''; }
+        else { lines.push(cur.replace(/\s+$/, '')); cur = tk.replace(/^\s+/, ''); }
+      } else cur = test;
+    }
+    if(cur.trim()) lines.push(cur.replace(/\s+$/, ''));
+  }
+  return lines.length ? lines : [''];
+}
+
+/* ============================================================
+ * 品牌信息（山边拾记）
+ * ============================================================ */
+const BRAND = {
+  name: '山边拾记',
+  intro: '关注公众号，获取更多 GIS 实用工具、工程计算表、规范条文解读与避坑实录。',
+  avatar: 'data:image/jpeg;base64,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',
+  qr: 'data:image/png;base64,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'
+};
+const ASSETS = { avatar: new Image(), qr: new Image() };
+ASSETS.avatar.onload = () => requestRender();
+ASSETS.qr.onload = () => requestRender();
+ASSETS.avatar.src = BRAND.avatar;
+ASSETS.qr.src = BRAND.qr;
+
+/* ============================================================
+ * 全局状态
+ * ============================================================ */
+const S = {
+  cfg: {
+    provider: 'amap_vec', tk: '', inputCrs: 'wgs84',
+    title: '交通位置图', subtitle: '', subtitleTouched: false,
+    bufferVal: 1, bufferUnit: 'km', aspect: 'auto',
+    scaleMode: 'auto', denom: 5000,
+    widthCm: 16, dpi: 300, color: '#e03131',
+    showTitle: true, labels: true, graticule: false, gratStyle: 'frame', fontMode: 'std'
+  },
+  data: null, raw: null,
+  view: { offX: 0, offY: 0, zoom: 1 },
+  mapInfo: null, exportBusy: false
+};
+const SWATCHES = [
+  ['#e03131', '中国红'], ['#1971c2', '湖蓝'], ['#e8590c', '琥珀橙'], ['#7048e8', '暮紫'], ['#0c8599', '松石青']
+];
+
+/* ============================================================
+ * 坐标变换：WGS84 <-> GCJ-02
+ * ============================================================ */
+const GCJ_A = 6378245.0, GCJ_EE = 0.00669342162296594323;
+function outOfChina(lng, lat){ return !(lng > 72.004 && lng < 137.8347 && lat > 0.8293 && lat < 55.8271); }
+function tLat(x, y){
+  let r = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+  r += (20 * Math.sin(y * Math.PI) + 40 * Math.sin(y / 3 * Math.PI)) * 2 / 3;
+  r += (160 * Math.sin(y / 12 * Math.PI) + 320 * Math.sin(y * Math.PI / 30)) * 2 / 3;
+  return r;
+}
+function tLng(x, y){
+  let r = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+  r += (20 * Math.sin(6 * x * Math.PI) + 20 * Math.sin(2 * x * Math.PI)) * 2 / 3;
+  r += (20 * Math.sin(x * Math.PI) + 40 * Math.sin(x / 3 * Math.PI)) * 2 / 3;
+  r += (150 * Math.sin(x / 12 * Math.PI) + 300 * Math.sin(x / 30 * Math.PI)) * 2 / 3;
+  return r;
+}
+function wgs84ToGcj02(lng, lat){
+  if(outOfChina(lng, lat)) return [lng, lat];
+  let dLat = tLat(lng - 105, lat - 35), dLng = tLng(lng - 105, lat - 35);
+  const radLat = lat * RAD;
+  let magic = Math.sin(radLat); magic = 1 - GCJ_EE * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180) / ((GCJ_A * (1 - GCJ_EE)) / (magic * sqrtMagic) * Math.PI);
+  dLng = (dLng * 180) / (GCJ_A / sqrtMagic * Math.cos(radLat) * Math.PI);
+  return [lng + dLng, lat + dLat];
+}
+function gcj02ToWgs84(lng, lat){
+  if(outOfChina(lng, lat)) return [lng, lat];
+  const g = wgs84ToGcj02(lng, lat);
+  return [lng * 2 - g[0], lat * 2 - g[1]];
+}
+
+/* ============================================================
+ * 内置示例数据（珠海市南屏华发商都，WGS84）
+ * ============================================================ */
+const DEMO = {
+  label: '示例项目 · 珠海市南屏华发商都',
+  src: '内置示例（珠海市南屏华发商都）',
+  features: [
+    { kind: 'polygon', name: '项目地块', rings: [[
+      [113.503519, 22.228098], [113.505026, 22.228301], [113.505214, 22.227756],
+      [113.507529, 22.228557], [113.507583, 22.227912], [113.507287, 22.227613],
+      [113.505241, 22.227060], [113.504838, 22.226885], [113.504165, 22.226908],
+      [113.503384, 22.227154], [113.503207, 22.227576], [113.503519, 22.228098]
+    ]] },
+    { kind: 'line', name: '进场道路', pts: [[113.505860, 22.226540], [113.505510, 22.226887], [113.505403, 22.227061]] }
+  ]
+};
+
+/* ============================================================
+ * 底图服务
+ * ============================================================ */
+const PROVIDERS = {
+  amap_vec: {
+    id: 'amap_vec', label: '高德·矢量路网', tag: 'GCJ-02 · 推荐', datum: 'gcj02', maxZoom: 18, bg: '#f4f2ea',
+    credit: '© 高德地图 AutoNavi',
+    layers: [{ url: 'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=1&style=8&x={x}&y={y}&z={z}', sub: ['1','2','3','4'] }]
+  },
+  amap_sat: {
+    id: 'amap_sat', label: '高德·卫星影像', tag: '带路网注记 · GCJ-02', datum: 'gcj02', maxZoom: 18, bg: '#22301f',
+    credit: '© 高德地图 AutoNavi',
+    layers: [
+      { url: 'https://webst0{s}.is.autonavi.com/appmaptile?style=6&x={x}&y={y}&z={z}', sub: ['1','2','3','4'] },
+      { url: 'https://webst0{s}.is.autonavi.com/appmaptile?style=8&x={x}&y={y}&z={z}', sub: ['1','2','3','4'], overlay: true }
+    ]
+  },
+  esri_img: {
+    id: 'esri_img', label: 'Esri·卫星影像', tag: 'WGS-84 · 免密钥', datum: 'wgs84', maxZoom: 19, bg: '#1d2b25', labelFree: true,
+    credit: 'Esri, Maxar, Earthstar Geographics, GIS User Community',
+    layers: [{ url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}' }]
+  },
+  tdt_vec: {
+    id: 'tdt_vec', label: '天地图·矢量路网', tag: '需密钥 tk · CGCS2000', datum: 'wgs84', maxZoom: 18, bg: '#f4f2ea', needKey: true,
+    credit: '天地图 · 国家地理信息公共服务平台',
+    layers: [
+      { url: 'https://t{s}.tianditu.gov.cn/vec_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=vec&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={tk}', sub: ['0','1','2','3','4','5','6','7'] },
+      { url: 'https://t{s}.tianditu.gov.cn/cva_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cva&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={tk}', sub: ['0','1','2','3','4','5','6','7'], overlay: true }
+    ]
+  },
+  tdt_img: {
+    id: 'tdt_img', label: '天地图·卫星影像', tag: '需密钥 tk · CGCS2000', datum: 'wgs84', maxZoom: 18, bg: '#1d2b25', needKey: true,
+    credit: '天地图 · 国家地理信息公共服务平台',
+    layers: [
+      { url: 'https://t{s}.tianditu.gov.cn/img_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=img&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={tk}', sub: ['0','1','2','3','4','5','6','7'] },
+      { url: 'https://t{s}.tianditu.gov.cn/cia_w/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=cia&STYLE=default&TILEMATRIXSET=w&FORMAT=tiles&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&tk={tk}', sub: ['0','1','2','3','4','5','6','7'], overlay: true }
+    ]
+  },
+  osm: {
+    id: 'osm', label: 'OpenStreetMap', tag: 'WGS-84 · 开源', datum: 'wgs84', maxZoom: 19, bg: '#f2efe9',
+    credit: '© OpenStreetMap contributors',
+    layers: [{ url: 'https://tile.openstreetmap.de/{z}/{x}/{y}.png', altUrl: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' }]
+  },
+  carto_light: {
+    id: 'carto_light', label: 'Carto·浅色简约', tag: 'WGS-84 · 报告风', datum: 'wgs84', maxZoom: 20, bg: '#f3f4f4',
+    credit: '© OpenStreetMap contributors © CARTO',
+    layers: [{ url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png', sub: ['a','b','c','d'] }]
+  }
+};
+const PROV_NOTES = {
+  amap_vec: '国内访问稳定。高德瓦片为 GCJ-02 坐标，成图时会把底图逐像素纠偏到 WGS84，项目数据、经纬网和经纬度读数字完全对齐，不再偏移。',
+  amap_sat: '卫星影像叠加中文路网注记；底图自动纠偏到 WGS84。开启「大字版 / 超大字版」时影像仍取高清级，仅注记层按 2× / 4× 放大，文字更大且底图清晰。',
+  esri_img: 'Esri 全球卫星影像，本身即 WGS84，与项目数据直接对齐；国内部分区域超高缩放级别影像更新较慢。',
+  tdt_vec: '天地图矢量底图（含注记），需填写在天地图官网免费申请的 tk；CGCS2000 与 WGS84 基本一致，无需纠偏。',
+  tdt_img: '天地图卫星影像（含注记），需填写在天地图官网免费申请的 tk；CGCS2000 与 WGS84 基本一致。',
+  osm: '开源众包底图，WGS84，本身注记字号偏大，适合出图；优先走 osm.de 社区瓦片，失败时自动切换 osm.org；速度一般，若长时间空白请切换高德或 Esri。',
+  carto_light: '基于 OpenStreetMap 的浅色简约底图，适合报告排版；服务器在海外，国内网络可能无法访问。'
+};
+const FONT_NOTE = '「大字版」：底图注记改用低一级瓦片放大 2 倍绘制；「超大字版」：降两级放大 4 倍（注记约 4×，底图会偏软）。带独立注记层的高德卫星 / 天地图只放大注记，底图仍保持高清。底图注记字号按 300 ppi 版面基准换算，切换输出分辨率或成品宽度时纸面字号不变。';
+
+/* ============================================================
+ * 瓦片加载与缓存
+ * ============================================================ */
+const TILE_CACHE = new Map();
+function tileUrl(layer, z, x, y, useAlt){
+  let u = (useAlt && layer.altUrl) ? layer.altUrl : layer.url;
+  u = u.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+  if(layer.sub) u = u.replace('{s}', layer.sub[(x + y) % layer.sub.length]);
+  if(u.indexOf('{tk}') >= 0) u = u.replace('{tk}', encodeURIComponent(S.cfg.tk.trim()));
+  return u;
+}
+function getTile(prov, li, z, x, y){
+  if(prov.needKey && !S.cfg.tk.trim()) return { state: 'nokey' };
+  const key = prov.id + '|' + li + '|' + z + '/' + x + '/' + y + '|' + (prov.needKey ? S.cfg.tk.trim() : '');
+  let t = TILE_CACHE.get(key);
+  if(t) return t;
+  const layer = prov.layers[li];
+  t = { state: 'loading', img: new Image(), tries: 0, cors: true, url: layer.url };
+  TILE_CACHE.set(key, t);
+  const img = t.img;
+  const corsPlan = [true, true, false, false];   // 主源 CORS → 备源 CORS → 主源无 CORS → 备源无 CORS
+  img.crossOrigin = 'anonymous';
+  const attempt = () => {
+    if(t.tries >= corsPlan.length){ t.state = 'err'; onTileSettled(); return; }
+    const useCors = corsPlan[t.tries];
+    const useAlt = !!layer.altUrl && (t.tries % 2 === 1);
+    if(useCors){ img.crossOrigin = 'anonymous'; } else { img.removeAttribute('crossorigin'); }
+    t.cors = useCors;
+    let u = tileUrl(layer, z, x, y, useAlt);
+    if(!useCors) u += (u.indexOf('?') >= 0 ? '&' : '?') + 'nc=1';
+    if(t.tries > 0) u += (u.indexOf('?') >= 0 ? '&' : '?') + 'r=' + t.tries;
+    t.tries++;
+    img.src = u;
+  };
+  img.onload = () => {
+    if(img.naturalWidth > 0){ t.state = t.cors ? 'ok' : 'nocors'; onTileSettled(); }
+    else { setTimeout(attempt, 200); }
+  };
+  img.onerror = () => {
+    const wait = t.tries >= corsPlan.length ? 0 : (t.tries === 2 ? 60 : 350);
+    setTimeout(attempt, wait);
+  };
+  attempt();
+  return t;
+}
+let _settleScheduled = false;
+function onTileSettled(){
+  if(_settleScheduled) return;
+  _settleScheduled = true;
+  requestAnimationFrame(() => { _settleScheduled = false; requestRender(); });
+}
+function tileStats(info){
+  const prov = PROVIDERS[info.prov];
+  if(prov.needKey && !S.cfg.tk.trim()) return { nokey: true, total: 0, ok: 0, loading: 0, err: 0, nocors: 0 };
+  let ok = 0, loading = 0, err = 0, nocors = 0, total = 0;
+  for(const grp of (info.plans || [])){
+    for(let i = 0; i < grp.tiles.length; i++){
+      const tl = grp.tiles[i];
+      for(const lyr of grp.layers){
+        total++;
+        const t = getTile(prov, lyr.li, grp.z, tl.tx, tl.ty);
+        if(t.state === 'ok') ok++;
+        else if(t.state === 'nocors') nocors++;
+        else if(t.state === 'loading') loading++;
+        else err++;
+      }
+    }
+  }
+  return { nokey: false, total, ok, loading, err, nocors };
+}
+async function waitForTiles(info, onProgress){
+  const t0 = performance.now();
+  for(;;){
+    const st = tileStats(info);
+    if(onProgress) onProgress(st);
+    if(st.nokey) throw new Error('请先填写天地图服务密钥（tk）');
+    if(st.loading === 0) return st;
+    if(performance.now() - t0 > 45000) return st;
+    await sleep(110);
+  }
+}
+
+/* ============================================================
+ * 数据解析：GeoJSON / KML / CSV
+ * ============================================================ */
+function pickName(props){
+  if(!props || typeof props !== 'object') return '';
+  const keys = ['name','NAME','Name','名称','项目名称','项目','title','标题','标注','label'];
+  for(const k of keys){
+    const v = props[k];
+    if(typeof v === 'string' && v.trim()) return v.trim();
+    if(typeof v === 'number') return String(v);
+  }
+  return '';
+}
+function addGeometry(g, name, out){
+  if(!g || !g.type) return;
+  const c = p => {
+    if(!Array.isArray(p) || p.length < 2) throw new Error('坐标格式有误：应为 [经度, 纬度]');
+    const x = Number(p[0]), y = Number(p[1]);
+    if(!isFinite(x) || !isFinite(y)) throw new Error('坐标格式有误：存在非数字坐标');
+    return [x, y];
+  };
+  switch(g.type){
+    case 'Point': out.push({ kind: 'point', pts: [c(g.coordinates)], name }); break;
+    case 'MultiPoint': for(const p of g.coordinates) out.push({ kind: 'point', pts: [c(p)], name }); break;
+    case 'LineString': {
+      const pts = g.coordinates.map(c); if(pts.length >= 2) out.push({ kind: 'line', pts, name }); break;
+    }
+    case 'MultiLineString': for(const l of g.coordinates){ const pts = l.map(c); if(pts.length >= 2) out.push({ kind: 'line', pts, name }); } break;
+    case 'Polygon': {
+      const rings = g.coordinates.filter(r => Array.isArray(r) && r.length >= 3).map(r => r.map(c));
+      if(rings.length) out.push({ kind: 'polygon', rings, name }); break;
+    }
+    case 'MultiPolygon': for(const poly of g.coordinates){
+      const rings = poly.filter(r => Array.isArray(r) && r.length >= 3).map(r => r.map(c));
+      if(rings.length) out.push({ kind: 'polygon', rings, name });
+    } break;
+    case 'GeometryCollection': for(const sub of (g.geometries || [])) addGeometry(sub, name, out); break;
+    default: return;
+  }
+}
+function parseGeoJSON(text){
+  let obj;
+  try{ obj = JSON.parse(text.replace(/^\uFEFF/, '')); }
+  catch(e){ throw new Error('GeoJSON 解析失败：不是有效的 JSON 文本'); }
+  const out = [];
+  const pushFeature = f => { if(!f) return; addGeometry(f.geometry || f, pickName(f.properties), out); };
+  if(obj && obj.type === 'FeatureCollection' && Array.isArray(obj.features)) obj.features.forEach(pushFeature);
+  else if(obj && obj.type === 'Feature') pushFeature(obj);
+  else if(Array.isArray(obj)) obj.forEach(pushFeature);
+  else if(obj && obj.type === 'Topology') throw new Error('暂不支持 TopoJSON，请导出为标准 GeoJSON');
+  else if(obj && obj.type && (obj.coordinates || obj.geometries)) addGeometry(obj, '', out);
+  else throw new Error('不是有效的 GeoJSON 数据');
+  if(!out.length) throw new Error('GeoJSON 中没有可用的点、线、面要素');
+  return { features: out };
+}
+
+function kmlCoordList(s){
+  const pts = [];
+  String(s || '').trim().split(/\s+/).forEach(tuple => {
+    if(!tuple) return;
+    const a = tuple.split(',');
+    if(a.length >= 2){
+      const x = parseFloat(a[0]), y = parseFloat(a[1]);
+      if(isFinite(x) && isFinite(y)) pts.push([x, y]);
+    }
+  });
+  return pts;
+}
+function kmlFirstCoords(el){
+  const all = el.getElementsByTagName('*');
+  for(let i = 0; i < all.length; i++){ if(all[i].localName === 'coordinates') return kmlCoordList(all[i].textContent); }
+  return [];
+}
+function walkKml(el, name, out){
+  const ln = el.localName;
+  if(ln === 'Point'){ const c = kmlFirstCoords(el); if(c.length) out.push({ kind: 'point', pts: [c[0]], name }); }
+  else if(ln === 'LineString' || ln === 'LinearRing'){ const c = kmlFirstCoords(el); if(c.length >= 2) out.push({ kind: 'line', pts: c, name }); }
+  else if(ln === 'Polygon'){
+    const rings = [];
+    for(let i = 0; i < el.children.length; i++){
+      const ch = el.children[i];
+      if(ch.localName === 'outerBoundaryIs' || ch.localName === 'innerBoundaryIs'){
+        const c = kmlFirstCoords(ch); if(c.length >= 3) rings.push(c);
+      }
+    }
+    if(!rings.length){ const c = kmlFirstCoords(el); if(c.length >= 3) rings.push(c); }
+    if(rings.length) out.push({ kind: 'polygon', rings, name });
+  }
+  else if(ln === 'MultiGeometry'){ for(let i = 0; i < el.children.length; i++) walkKml(el.children[i], name, out); }
+}
+function parseKML(text){
+  const doc = new DOMParser().parseFromString(text, 'application/xml');
+  if(!doc || !doc.documentElement || doc.documentElement.nodeName === 'parsererror' || doc.getElementsByTagName('parsererror').length){
+    throw new Error('KML 解析失败：文件不是有效的 KML/XML');
+  }
+  const all = doc.getElementsByTagName('*');
+  const pms = [];
+  for(let i = 0; i < all.length; i++){ if(all[i].localName === 'Placemark') pms.push(all[i]); }
+  const out = [];
+  for(const pm of pms){
+    let name = '';
+    for(let i = 0; i < pm.children.length; i++){
+      const ch = pm.children[i];
+      if(ch.localName === 'name'){ name = (ch.textContent || '').trim(); break; }
+    }
+    for(let i = 0; i < pm.children.length; i++){
+      const ch = pm.children[i], ln = ch.localName;
+      if(ln === 'Point' || ln === 'LineString' || ln === 'Polygon' || ln === 'MultiGeometry') walkKml(ch, name, out);
+    }
+  }
+  if(!out.length) throw new Error('KML 中没有可用的点、线、面要素');
+  return { features: out };
+}
+
+function parseTable(text){
+  const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  if(!lines.length) throw new Error('CSV 文件为空');
+  const c0 = lines[0];
+  const delim = (c0.split('\t').length > c0.split(',').length) ? '\t' : ((c0.split(';').length > c0.split(',').length) ? ';' : ',');
+  const rows = lines.map(l => l.split(delim).map(s => s.trim().replace(/^"(.*)"$/, '$1')));
+  const norm = s => s.toLowerCase().replace(/\s+/g, '');
+  const hdr = rows[0].map(norm);
+  let lonI = hdr.findIndex(h => ['lon','lng','long','longitude','x','经度','东经'].indexOf(h) >= 0);
+  let latI = hdr.findIndex(h => ['lat','latitude','y','纬度','北纬'].indexOf(h) >= 0);
+  if(lonI < 0) lonI = hdr.findIndex(h => h.indexOf('lon') >= 0 || h.indexOf('lng') >= 0 || h.indexOf('经度') >= 0);
+  if(latI < 0) latI = hdr.findIndex(h => h.indexOf('lat') >= 0 || h.indexOf('纬度') >= 0);
+  let start = 0, nameI = -1;
+  if(lonI >= 0 && latI >= 0){
+    start = 1;
+    nameI = hdr.findIndex(h => ['name','名称','项目','标注','label','title','标题'].indexOf(h) >= 0);
+  } else {
+    let found = null;
+    const sample = rows.slice(0, 8);
+    for(let a = 0; a < rows[0].length && !found; a++){
+      for(let b = 0; b < rows[0].length; b++){
+        if(a === b) continue;
+        let good = 0, tot = 0;
+        for(const r of sample){
+          if(r.length <= Math.max(a, b)) continue;
+          tot++;
+          const x = Number(String(r[a]).replace(/[°\s]/g, '')), y = Number(String(r[b]).replace(/[°\s]/g, ''));
+          if(isFinite(x) && isFinite(y) && Math.abs(x) <= 180 && Math.abs(y) <= 90 && Math.abs(x) >= 50) good++;
+        }
+        if(tot > 0 && good === tot){ found = [a, b]; break; }
+      }
+    }
+    if(!found) throw new Error('未能识别经纬度列。CSV 请使用 lon,lat 或 经度,纬度 作为表头，或前两列直接放经度、纬度');
+    lonI = found[0]; latI = found[1]; start = 0;
+  }
+  const out = [];
+  for(let r = start; r < rows.length; r++){
+    const row = rows[r]; if(row.length <= Math.max(lonI, latI)) continue;
+    const lon = Number(String(row[lonI]).replace(/[°\s]/g, '')), lat = Number(String(row[latI]).replace(/[°\s]/g, ''));
+    if(!isFinite(lon) || !isFinite(lat)) continue;
+    const name = (nameI >= 0 && row[nameI]) ? row[nameI] : '';
+    out.push({ kind: 'point', pts: [[lon, lat]], name });
+  }
+  if(!out.length) throw new Error('CSV 中没有解析到有效的经纬度记录');
+  return { features: out };
+}
+
+/* ---------- KMZ（ZIP 容器内的 KML） ---------- */
+async function parseKmzBuffer(buf){
+  const u8 = new Uint8Array(buf), dv = new DataView(buf);
+  let eocd = -1;
+  for(let i = u8.length - 22; i >= Math.max(0, u8.length - 65557); i--){
+    if(dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; }
+  }
+  if(eocd < 0) throw new Error('KMZ 文件损坏：未找到 ZIP 目录（请确认是有效的 .kmz 文件）');
+  const count = dv.getUint16(eocd + 10, true);
+  let off = dv.getUint32(eocd + 16, true);
+  const entries = [], td = new TextDecoder('utf-8');
+  for(let i = 0; i < count; i++){
+    if(off + 46 > u8.length || dv.getUint32(off, true) !== 0x02014b50) break;
+    const method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true);
+    const nlen = dv.getUint16(off + 28, true), elen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true);
+    const lho = dv.getUint32(off + 42, true);
+    const name = td.decode(u8.subarray(off + 46, off + 46 + nlen));
+    entries.push({ name, method, csize, lho });
+    off += 46 + nlen + elen + clen;
+  }
+  const e = entries.find(x => /(^|\/)doc\.kml$/i.test(x.name)) || entries.find(x => /\.kml$/i.test(x.name));
+  if(!e) throw new Error('KMZ 中没有找到 KML 文档（.kml）');
+  if(e.method !== 0 && e.method !== 8) throw new Error('KMZ 内的 KML 使用了不支持的 ZIP 压缩方式');
+  if(e.lho + 30 > u8.length) throw new Error('KMZ 文件不完整');
+  const ln = dv.getUint16(e.lho + 26, true), le = dv.getUint16(e.lho + 28, true);
+  const ds = e.lho + 30 + ln + le;
+  let data = u8.subarray(ds, ds + e.csize);
+  if(e.method === 8){
+    if(typeof DecompressionStream === 'undefined') throw new Error('当前浏览器不支持解压 KMZ，请升级 Edge / Chrome，或先在 GIS 中导出 KML');
+    const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    data = new Uint8Array(await new Response(stream).arrayBuffer());
+  }
+  return parseKML(new TextDecoder('utf-8').decode(data));
+}
+
+/* ---------- SHP（Shapefile 主文件 + DBF 名称 + PRJ 投影） ---------- */
+function wktNum(wkt, key){
+  const m = new RegExp('PARAMETER\\s*\\[\\s*"?' + key + '"?\\s*,\\s*([-+]?[0-9]*\\.?[0-9]+(?:[eE][-+]?[0-9]+)?)', 'i').exec(wkt);
+  return m ? parseFloat(m[1]) : null;
+}
+function parsePrj(wkt){
+  const t = String(wkt || '');
+  const info = {
+    projected: /PROJCS\s*\[/i.test(t), geog: '', a: 6378137, invF: 298.257223563,
+    centralMeridian: null, falseE: null, falseN: null, k0: null, lat0: null, kind: ''
+  };
+  if(/CGCS.?2000/i.test(t)){ info.geog = 'CGCS2000'; info.a = 6378137; info.invF = 298.257222101; }
+  else if(/Xian.?1980|西安80/i.test(t)){ info.geog = 'Xian1980'; info.a = 6378140; info.invF = 298.257; }
+  else if(/Beijing.?1954|北京54/i.test(t)){ info.geog = 'Beijing1954'; info.a = 6378245; info.invF = 298.3; }
+  else if(/WGS.?84/i.test(t)){ info.geog = 'WGS84'; }
+  if(!info.projected) return info;
+  if(/Web_Mercator|Pseudo.?Mercator/i.test(t)){
+    info.webMerc = true; info.kind = 'WebMercator'; info.centralMeridian = 0; info.k0 = 1; info.falseE = 0; info.falseN = 0;
+    return info;
+  }
+  const pm = /PROJECTION\s*\[\s*"([^"]+)"/i.exec(t);
+  info.kind = pm ? pm[1] : '';
+  info.centralMeridian = wktNum(t, 'Central_Meridian');
+  if(info.centralMeridian === null) info.centralMeridian = wktNum(t, 'Longitude_Of_Center');
+  info.falseE = wktNum(t, 'False_Easting'); info.falseN = wktNum(t, 'False_Northing');
+  info.k0 = wktNum(t, 'Scale_Factor'); info.lat0 = wktNum(t, 'Latitude_Of_Origin');
+  if(info.lat0 === null) info.lat0 = wktNum(t, 'Latitude_Of_Center');
+  const s = t.replace(/"/g, '');
+  const zm = /(?:^|[_\s])ZONE_?(\d{1,2})(?=[_\s]|$)/i.exec(s);
+  if(/UTM/i.test(s) && zm){
+    const zn = parseInt(zm[1], 10);
+    if(info.centralMeridian === null) info.centralMeridian = zn * 6 - 183;
+    if(info.k0 === null) info.k0 = 0.9996;
+    const hemi = /ZONE_?\d{1,2}([NS])(?=[_\s]|$)/i.exec(s);
+    if(hemi && hemi[1].toUpperCase() === 'S' && info.falseN === null) info.falseN = 10000000;
+  } else if(zm){
+    const zn = parseInt(zm[1], 10);
+    const is3 = /3[_\- ]?DEGREE/i.test(s) || /CM_?\d{2,3}E/i.test(s);
+    if(info.centralMeridian === null){
+      const cm = /CM_?(\d{2,3})E/i.exec(s);
+      info.centralMeridian = cm ? parseInt(cm[1], 10) : (is3 ? zn * 3 : zn * 6 - 3);
+    }
+    if(info.falseE === null) info.falseE = zn * 1000000 + 500000;
+  }
+  if(info.centralMeridian === null){
+    const cm = /CM_?(\d{2,3})E/i.exec(s);
+    if(cm) info.centralMeridian = parseInt(cm[1], 10);
+  }
+  return info;
+}
+function invTransverseMercator(xm, ym, p){
+  const a = p.a, f = 1 / p.invF, e2 = f * (2 - f), ep2 = e2 / (1 - e2);
+  const lon0 = p.centralMeridian * RAD, lat0 = (p.lat0 || 0) * RAD;
+  const x0 = xm - p.falseE, y0 = ym - p.falseN;
+  const sq = Math.sqrt(1 - e2);
+  const e1 = (1 - sq) / (1 + sq);
+  const M0 = lat0 === 0 ? 0 : a * ((1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256) * lat0
+    - (3 * e2 / 8 + 3 * e2 * e2 / 32 + 45 * e2 * e2 * e2 / 1024) * Math.sin(2 * lat0)
+    + (15 * e2 * e2 / 256 + 45 * e2 * e2 * e2 / 1024) * Math.sin(4 * lat0)
+    - (35 * e2 * e2 * e2 / 3072) * Math.sin(6 * lat0));
+  const M = M0 + y0 / p.k0;
+  const mu = M / (a * (1 - e2 / 4 - 3 * e2 * e2 / 64 - 5 * e2 * e2 * e2 / 256));
+  const phi1 = mu + (3 * e1 / 2 - 27 * e1 * e1 * e1 / 32) * Math.sin(2 * mu)
+    + (21 * e1 * e1 / 16 - 55 * e1 * e1 * e1 * e1 / 32) * Math.sin(4 * mu)
+    + (151 * e1 * e1 * e1 / 96) * Math.sin(6 * mu)
+    + (1097 * e1 * e1 * e1 * e1 / 512) * Math.sin(8 * mu);
+  const sp = Math.sin(phi1), cp = Math.cos(phi1), tp = Math.tan(phi1);
+  const C1 = ep2 * cp * cp, T1 = tp * tp;
+  const N1 = a / Math.sqrt(1 - e2 * sp * sp);
+  const R1 = a * (1 - e2) / Math.pow(1 - e2 * sp * sp, 1.5);
+  const D = x0 / (N1 * p.k0), D2 = D * D, D3 = D2 * D, D4 = D2 * D2, D5 = D4 * D, D6 = D4 * D2;
+  const lat = phi1 - (N1 * tp / R1) * (D2 / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D4 / 24
+    + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D6 / 720);
+  const lon = lon0 + (D - (1 + 2 * T1 + C1) * D3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D5 / 120) / cp;
+  return [lon * DEG, lat * DEG];
+}
+function decodeDbfField(sub){
+  let end = sub.length;
+  while(end > 0 && (sub[end - 1] === 0 || sub[end - 1] === 0x20)) end--;
+  const b = sub.subarray(0, end);
+  if(!b.length) return '';
+  try{ return new TextDecoder('utf-8', { fatal: true }).decode(b); }
+  catch(e){ try{ return new TextDecoder('gb18030').decode(b); } catch(e2){ return new TextDecoder().decode(b); } }
+}
+function parseDbfNames(buf){
+  const dv = new DataView(buf), u8 = new Uint8Array(buf);
+  if(u8.length < 32) return [];
+  const nRec = dv.getUint32(4, true), hdrLen = dv.getUint16(8, true), recLen = dv.getUint16(10, true);
+  const fields = [];
+  for(let off = 32; off + 32 <= hdrLen; off += 32){
+    if(u8[off] === 0x0D) break;
+    let name = '';
+    for(let i = 0; i < 11; i++){ const c = u8[off + i]; if(!c) break; name += String.fromCharCode(c); }
+    fields.push({ name: name.trim(), type: String.fromCharCode(u8[off + 11]), len: u8[off + 16] });
+  }
+  let pos = 1;
+  for(const f of fields){ f.pos = pos; pos += f.len; }
+  let nf = fields.find(f => /^(name|mc|xmmc|dkmc|mcname|名称|项目|项目名称|地块名称|工程名称|title|label|标注)$/i.test(f.name));
+  if(!nf) nf = fields.find(f => f.type === 'C' && /name|名称|名|项目|mc/i.test(f.name));
+  const names = [];
+  for(let i = 0; i < nRec; i++){
+    const base = hdrLen + i * recLen;
+    if(base + recLen > u8.length) break;
+    if(u8[base] === 0x2A){ names.push(''); continue; }
+    names.push(nf ? decodeDbfField(u8.subarray(base + nf.pos, base + nf.pos + nf.len)).trim() : '');
+  }
+  return names;
+}
+function parseShp(buf, recNames, prj){
+  const dv = new DataView(buf);
+  if(buf.byteLength < 100) throw new Error('SHP 文件不完整');
+  if(dv.getInt32(0, false) !== 9994) throw new Error('不是有效的 Shapefile（.shp）文件');
+  const lenWords = dv.getInt32(24, false);
+  const end = Math.min(buf.byteLength, lenWords * 2);
+  const isProj = !!(prj && prj.projected);
+  let projP = null;
+  const webMerc = isProj && prj.webMerc;
+  if(isProj && !webMerc && prj.centralMeridian === null) throw new Error('无法从 .prj 识别中央经线等投影参数（' + (prj.kind || prj.geog || '未知投影') + '），请先在 GIS 中转为 WGS84 / CGCS2000 经纬度再导出');
+  if(webMerc) projP = { a: prj.a || 6378137 };
+  else if(isProj) projP = {
+    a: prj.a, invF: prj.invF, k0: prj.k0 === null ? 1 : prj.k0, lat0: prj.lat0 === null ? 0 : prj.lat0,
+    centralMeridian: prj.centralMeridian, falseE: prj.falseE === null ? 500000 : prj.falseE, falseN: prj.falseN === null ? 0 : prj.falseN
+  };
+  const cvt = webMerc
+    ? (x, y) => [(x - 0) / projP.a * DEG, (2 * Math.atan(Math.exp((y - 0) / projP.a)) - Math.PI / 2) * DEG]
+    : (isProj ? (x, y) => invTransverseMercator(x, y, projP) : (x, y) => [x, y]);
+  const out = [];
+  let off = 100, recIdx = 0;
+  while(off + 8 <= end){
+    const contentWords = dv.getInt32(off + 4, false);
+    if(contentWords < 2) break;
+    const len = contentWords * 2, c0 = off + 8;
+    if(c0 + len > end) break;
+    const shape = dv.getInt32(c0, true);
+    const name = (recNames && recNames[recIdx]) ? String(recNames[recIdx]).trim() : '';
+    recIdx++;
+    if(shape === 1 || shape === 11 || shape === 21){
+      out.push({ kind: 'point', pts: [cvt(dv.getFloat64(c0 + 4, true), dv.getFloat64(c0 + 12, true))], name });
+    } else if(shape === 8 || shape === 18 || shape === 28){
+      const np = dv.getInt32(c0 + 36, true);
+      for(let i = 0; i < np; i++){
+        const p = cvt(dv.getFloat64(c0 + 40 + i * 16, true), dv.getFloat64(c0 + 48 + i * 16, true));
+        out.push({ kind: 'point', pts: [p], name: i === 0 ? name : '' });
+      }
+    } else if(shape === 3 || shape === 13 || shape === 23 || shape === 5 || shape === 15 || shape === 25){
+      const np = dv.getInt32(c0 + 36, true), npt = dv.getInt32(c0 + 40, true);
+      const parts = [];
+      for(let i = 0; i < np; i++) parts.push(dv.getInt32(c0 + 44 + i * 4, true));
+      const p0 = c0 + 44 + np * 4;
+      const isPoly = (shape === 5 || shape === 15 || shape === 25);
+      let first = true;
+      for(let pi = 0; pi < np; pi++){
+        const s = parts[pi], e = (pi + 1 < np) ? parts[pi + 1] : npt;
+        if(e - s < (isPoly ? 3 : 2)) continue;
+        const pts = [];
+        for(let k = s; k < e; k++) pts.push(cvt(dv.getFloat64(p0 + k * 16, true), dv.getFloat64(p0 + k * 16 + 8, true)));
+        if(isPoly) out.push({ kind: 'polygon', rings: [pts], name: first ? name : '' });
+        else out.push({ kind: 'line', pts, name: first ? name : '' });
+        first = false;
+      }
+    }
+    off = c0 + len;
+  }
+  if(!out.length) throw new Error('SHP 中没有可用的点、线、面要素（多点/多面片等类型请先在 GIS 中转换）');
+  return { features: out, projected: isProj };
+}
+
+function parseAny(name, text){
+  const ext = (String(name).split('.').pop() || '').toLowerCase();
+  const t = text.replace(/^\uFEFF/, '').trim();
+  if(ext === 'kml') return parseKML(text);
+  if(ext === 'csv' || ext === 'tsv' || ext === 'txt') return parseTable(text);
+  if(ext === 'geojson' || ext === 'json') return parseGeoJSON(text);
+  if(['zip','gpx','dxf','dwg','mif','tab','xlsx','xls'].indexOf(ext) >= 0){
+    throw new Error('暂不支持 .' + ext + ' 文件，请在 GIS 软件中导出为 GeoJSON、KML/KMZ、SHP 或 CSV（经纬度）后再上传');
+  }
+  if(t.charAt(0) === '{' || t.charAt(0) === '['){ return parseGeoJSON(text); }
+  if(t.charAt(0) === '<'){ return parseKML(text); }
+  return parseTable(text);
+}
+
+/* ============================================================
+ * 数据规范化
+ * ============================================================ */
+function canonicalize(rawFeatures, crs){
+  const conv = crs === 'gcj02' ? (p => gcj02ToWgs84(p[0], p[1])) : (p => [+p[0], +p[1]]);
+  const feats = [];
+  const bbox = [Infinity, Infinity, -Infinity, -Infinity];
+  const add = p => {
+    if(!isFinite(p[0]) || !isFinite(p[1]) || Math.abs(p[0]) > 180 || Math.abs(p[1]) > 90){
+      throw new Error('坐标超出经纬度范围（±180° / ±90°）。请确认数据为 WGS84 或 GCJ-02 经纬度，而不是投影坐标（如 Web 墨卡托、CGCS2000 高斯投影）');
+    }
+    if(p[0] < bbox[0]) bbox[0] = p[0]; if(p[1] < bbox[1]) bbox[1] = p[1];
+    if(p[0] > bbox[2]) bbox[2] = p[0]; if(p[1] > bbox[3]) bbox[3] = p[1];
+    return p;
+  };
+  for(const rf of rawFeatures){
+    const name = (rf.name || '').trim();
+    if(rf.kind === 'polygon'){
+      const rings = rf.rings.map(r => r.map(p => add(conv(p))));
+      if(rings.length && rings[0].length >= 3) feats.push({ kind: 'polygon', name, rings });
+    } else if(rf.kind === 'line'){
+      const pts = rf.pts.map(p => add(conv(p)));
+      if(pts.length >= 2) feats.push({ kind: 'line', name, pts });
+    } else if(rf.kind === 'point'){
+      const pts = rf.pts.map(p => add(conv(p)));
+      if(pts.length) feats.push({ kind: 'point', name, pts });
+    }
+  }
+  if(!feats.length) throw new Error('没有可用的点、线、面要素');
+  return { features: feats, bbox };
+}
+/* ============================================================
+ * 版面与视图计算
+ * ============================================================ */
+function resetView(){ S.view = { offX: 0, offY: 0, zoom: 1 }; }
+
+function tileGrid(z, cLon, cLat, mapW, mapH, K, padL, padR, padT, padB){
+  const n = Math.pow(2, z);
+  const c0x = (cLon + 180) / 360 * 256;
+  const c0y = (1 - Math.log(Math.tan(Math.PI / 4 + cLat * RAD / 2)) / Math.PI) / 2 * 256;
+  const cXz = c0x * n, cYz = c0y * n, tileScale = K / n, ts = tileScale * 256;
+  const minTX = Math.floor((cXz + (-(padL || 0) - mapW / 2) / tileScale) / 256);
+  const maxTX = Math.floor((cXz + ((padR || 0) + mapW / 2) / tileScale - 1e-6) / 256);
+  const minTY = Math.floor((cYz + (-(padT || 0) - mapH / 2) / tileScale) / 256);
+  const maxTY = Math.floor((cYz + ((padB || 0) + mapH / 2) / tileScale - 1e-6) / 256);
+  const tiles = [];
+  for(let tx = minTX; tx <= maxTX; tx++){
+    for(let ty = minTY; ty <= maxTY; ty++){
+      if(tx < 0 || ty < 0 || tx >= n || ty >= n) continue;
+      tiles.push({ tx, ty });
+    }
+  }
+  return { z, n, cXz, cYz, tileScale, ts, tiles, layers: [] };
+}
+
+function computeInfo(){
+  if(!S.data) return null;
+  const cfg = S.cfg, prov = PROVIDERS[cfg.provider];
+  const dpi = cfg.dpi, pxmm = dpi / 25.4;
+  const mm = v => v * pxmm;
+  const bb = S.data.bbox;
+  const lon0 = (bb[0] + bb[2]) / 2, lat0 = (bb[1] + bb[3]) / 2;
+  const kx = MPD * Math.cos(lat0 * RAD), ky = MPD;
+  const bw = (bb[2] - bb[0]) * kx, bh = (bb[3] - bb[1]) * ky;
+  const buf = Math.max(0, cfg.bufferVal) * (cfg.bufferUnit === 'km' ? 1000 : 1);
+  const rangeW = Math.max(bw + 2 * buf, 150), rangeH = Math.max(bh + 2 * buf, 150);
+  const aspect = cfg.aspect === 'auto' ? clamp(rangeW / rangeH, 0.55, 2.0) : parseFloat(cfg.aspect);
+
+  const W = Math.round(cfg.widthCm * 10 * pxmm);
+  const margin = Math.round(mm(cfg.graticule ? 8.2 : 5));
+  const mapW = W - 2 * margin;
+  const mapH = Math.round(mapW / aspect);
+  const mapX = margin, mapY = margin;
+  const H = margin * 2 + mapH;
+
+  const manual = cfg.scaleMode === 'manual' && cfg.denom > 0;
+  const autoSpanX = Math.max(rangeW, rangeH * aspect), autoSpanY = autoSpanX / aspect;
+  const autoDenom = niceDenom(Math.round((autoSpanX / mapW) * pxmm * 1000));
+  let zoom = 1, spanX, spanY, denom, cLon, cLat;
+  if(manual){
+    // 手动比例尺：1:N 直接决定每像素地面米数，图面范围由图幅像素宽度换算
+    denom = Math.max(1, Math.round(cfg.denom));
+    spanX = mapW * (denom / (1000 * pxmm));
+    spanY = mapH * (denom / (1000 * pxmm));
+    cLon = lon0 + S.view.offX / kx;
+    cLat = clamp(lat0 + S.view.offY / ky, -85, 85);
+  } else {
+    zoom = clamp(S.view.zoom, ZMIN, ZMAX);
+    spanX = autoSpanX / zoom; spanY = autoSpanY / zoom;
+    denom = niceDenom(Math.round((spanX / mapW) * pxmm * 1000));
+    cLon = lon0 + S.view.offX / kx;
+    cLat = clamp(lat0 + S.view.offY / ky, -85, 85);
+  }
+  const mpp = spanX / mapW;                          // 中心纬度处每输出像素对应的地面米数
+  const native0 = TILE0 * Math.cos(cLat * RAD);      // z0 时每像素地面米数
+  // 底图注记的物理字号只取决于“每毫米用多少瓦片像素”，与输出像素密度无关：
+  // 注记层瓦片级按 300 ppi 版面基准计算（换 600 ppi / 改成品宽度，字在纸上的大小不变）；
+  // 多出来的输出像素只让影像底图改用更高清的原生瓦片。
+  const REF_PXMM = 300 / 25.4;
+  const mppRef = mpp * pxmm / REF_PXMM;              // 300 ppi 基准下每个“参考像素”对应的地面米数
+  const zOut = clamp(Math.ceil(Math.log2(native0 / mpp) - 1e-9), 3, prov.maxZoom);   // 匹配输出像素的原生瓦片级
+  const zRef = clamp(Math.ceil(Math.log2(native0 / mppRef) - 1e-9), 3, prov.maxZoom); // 匹配 300 ppi 物理版面的瓦片级
+
+  const fm = cfg.fontMode || 'std';
+  const step = fm === 'huge' ? 2 : fm === 'big' ? 1 : 0;           // 降级数：0=标准，1=大字(2×)，2=超大字(4×)
+  const big = step > 0;
+  const hasOverlay = prov.layers.some(L => L.overlay);
+  const labelFree = !!prov.labelFree;                                // 纯影像底图（瓦片内不含注记）
+  const planFor = (li, zLabel, zBase) => {
+    const L = prov.layers[li];
+    if(L.overlay) return { z: Math.max(3, zLabel - step), pow: step }; // 独立注记层：按基准级降级放大，物理字号不变
+    if(hasOverlay || labelFree) return { z: zBase, pow: 0 };           // 影像底图层：可随输出像素用更高清瓦片
+    return { z: Math.max(3, zLabel - step), pow: step };               // 单层底图（注记嵌在瓦片内）：随基准级降级放大
+  };
+  let geom = null;
+  let zLabel = zRef, zBase = Math.max(zRef, zOut);
+  for(let attempt = 0; attempt < 10; attempt++){
+    const K = native0 / mpp;
+    // 高德（GCJ-02）底图纠偏会在四边多取瓦片：先估算偏移范围（整幅图全分辨率像素）
+    let padL = 0, padR = 0, padT = 0, padB = 0;
+    if(prov.datum === 'gcj02'){
+      let xmin = 1e9, xmax = -1e9, ymin = 1e9, ymax = -1e9;
+      const qx = (cLon + 180) / 360 * 256, qy = mercY0(cLat);
+      for(let iy = 0; iy <= 2; iy++) for(let ix = 0; ix <= 2; ix++){
+        const fx = ix / 2, fy = iy / 2;
+        const ll = fromMap(fx * mapW, fy * mapH, { mapW, mapH, K, c0x: qx, c0y: qy });
+        const g = wgs84ToGcj02(ll[0], ll[1]);
+        const dx = mapW / 2 + ((g[0] + 180) / 360 * 256 - qx) * K - fx * mapW;
+        const dy = mapH / 2 + (mercY0(g[1]) - qy) * K - fy * mapH;
+        if(dx < xmin) xmin = dx; if(dx > xmax) xmax = dx;
+        if(dy < ymin) ymin = dy; if(dy > ymax) ymax = dy;
+      }
+      padL = Math.ceil(Math.max(0, -xmin)) + 2; padR = Math.ceil(Math.max(0, xmax)) + 2;
+      padT = Math.ceil(Math.max(0, -ymin)) + 2; padB = Math.ceil(Math.max(0, ymax)) + 2;
+    }
+    const plans = [];
+    let totalTiles = 0;
+    for(let li = 0; li < prov.layers.length; li++){
+      const pl = planFor(li, zLabel, zBase);
+      let grp = plans.find(p => p.z === pl.z);
+      if(!grp){ grp = tileGrid(pl.z, cLon, cLat, mapW, mapH, K, padL, padR, padT, padB); plans.push(grp); }
+      grp.layers.push({ li, pow: pl.pow });
+      totalTiles += grp.tiles.length;
+    }
+    geom = { zt: zLabel, ztBase: zBase, K, c0x: (cLon + 180) / 360 * 256, c0y: (1 - Math.log(Math.tan(Math.PI / 4 + cLat * RAD / 2)) / Math.PI) / 2 * 256, plans, padL, padR, padT, padB };
+    if(totalTiles <= 720 || (zBase <= 3 && zLabel <= 3)) break;
+    if(zBase > zRef){ zBase--; continue; }          // 瓦片过多：先把高清影像层降回基准级（注记字号不受影响）
+    if(zLabel > 3){ zLabel--; continue; }           // 仍超限才整体降级
+    break;
+  }
+
+  const dataCovers = (bw <= spanX + 0.5 && bh <= spanY + 0.5);
+  return Object.assign({
+    W, H, mapX, mapY, mapW, mapH, pxmm, dpi, aspect, spanX, spanY, mpp, cLon, cLat,
+    autoSpanX, autoSpanY, zoom, lon0, lat0, prov: prov.id,
+    denom, autoDenom, manual, bigFont: big, fontStep: step, dataCovers
+  }, geom);
+}
+function toMap(lon, lat, info){
+  const la = clamp(lat, -85.05, 85.05);
+  const x0 = (lon + 180) / 360 * 256;
+  const y0 = (1 - Math.log(Math.tan(Math.PI / 4 + la * RAD / 2)) / Math.PI) / 2 * 256;
+  return [ info.mapW / 2 + (x0 - info.c0x) * info.K, info.mapH / 2 + (y0 - info.c0y) * info.K ];
+}
+function fromMap(mx, my, info){
+  const x0 = info.c0x + (mx - info.mapW / 2) / info.K;
+  const y0 = info.c0y + (my - info.mapH / 2) / info.K;
+  return [ x0 / 256 * 360 - 180, Math.atan(Math.sinh(Math.PI * (1 - 2 * y0 / 256))) * DEG ];
+}
+
+/* ============================================================
+ * 绘制：底图与矢量
+ * ============================================================ */
+function mercY0(lat){
+  const la = clamp(lat, -85.05, 85.05);
+  return (1 - Math.log(Math.tan(Math.PI / 4 + la * RAD / 2)) / Math.PI) / 2 * 256;
+}
+
+// 按瓦片原始坐标直接绘制（ctx 已带预览缩放系数 k）
+function drawTilesDirect(ctx, info){
+  const prov = PROVIDERS[info.prov];
+  for(let pi = 0; pi < info.plans.length; pi++){
+    const grp = info.plans[pi], ts = grp.tileScale * 256;
+    for(let li = 0; li < grp.layers.length; li++){
+      const layerIdx = grp.layers[li].li;
+      for(let i = 0; i < grp.tiles.length; i++){
+        const tl = grp.tiles[i];
+        const t = getTile(prov, layerIdx, grp.z, tl.tx, tl.ty);
+        if((t.state === 'ok' || t.state === 'nocors') && t.img.naturalWidth > 0){
+          const sx = info.mapW / 2 + (tl.tx * 256 - grp.cXz) * grp.tileScale;
+          const sy = info.mapH / 2 + (tl.ty * 256 - grp.cYz) * grp.tileScale;
+          ctx.drawImage(t.img, sx - 0.5, sy - 0.5, ts + 1, ts + 1);
+        }
+      }
+    }
+  }
+}
+
+// 高德（GCJ-02）底图纠偏：先把瓦片按 GCJ-02 拼到离屏画布，再以 WGS84 为输出坐标系逐像素重采样。
+// 这样矢量要素、经纬网、光标读数都保持 WGS84，底图也不会再偏。
+// 高德（GCJ-02）底图纠偏：先把瓦片按 GCJ-02 拼到带留边的离屏画布，再以 WGS84 为输出坐标系逐像素重采样。
+// 整幅图统一在 WGS84 下绘制，矢量要素、经纬网和光标读数都与底图对齐。
+function drawTilesWarped(ctx, info, k){
+  const prov = PROVIDERS[info.prov];
+  const rw = Math.max(1, Math.round(info.mapW * k)), rh = Math.max(1, Math.round(info.mapH * k));
+  const pL = Math.ceil(info.padL * k) + 1, pT = Math.ceil(info.padT * k) + 1;
+  const pR = Math.ceil(info.padR * k) + 1, pB = Math.ceil(info.padB * k) + 1;
+  const sw = rw + pL + pR, sh = rh + pT + pB;
+  const src = document.createElement('canvas'); src.width = sw; src.height = sh;
+  const sctx = src.getContext('2d', { willReadFrequently: true });
+  sctx.fillStyle = prov.bg; sctx.fillRect(0, 0, sw, sh);
+  sctx.setTransform(k, 0, 0, k, pL, pT);
+  drawTilesDirect(sctx, info);
+  sctx.setTransform(1, 0, 0, 1, 0, 0);
+  let sd;
+  try{ sd = sctx.getImageData(0, 0, sw, sh).data; }
+  catch(err){
+    console.warn('GCJ-02 纠偏所需的像素读取被浏览器拦截（底图未开放 CORS），本次按原瓦片绘制', err);
+    ctx.drawImage(src, pL, pT, rw, rh, 0, 0, info.mapW, info.mapH);
+    return;
+  }
+  // 粗网格偏移场（每 G 像素一个节点）：WGS84 输出像素 → GCJ-02 瓦片像素 的位移（均以预览/输出分辨率像素计）
+  const G = 48, gw = Math.ceil(rw / G) + 2, gh = Math.ceil(rh / G) + 2;
+  const dxf = new Float32Array(gw * gh), dyf = new Float32Array(gw * gh);
+  const c0x = (info.cLon + 180) / 360 * 256, c0y = mercY0(info.cLat);
+  for(let gy = 0; gy < gh; gy++){
+    const v = gy * G;
+    for(let gx = 0; gx < gw; gx++){
+      const u = gx * G;
+      const ll = fromMap(u / k, v / k, info);
+      const gcj = wgs84ToGcj02(ll[0], ll[1]);
+      const su = (info.mapW / 2 + ((gcj[0] + 180) / 360 * 256 - c0x) * info.K) * k;
+      const sv = (info.mapH / 2 + (mercY0(gcj[1]) - c0y) * info.K) * k;
+      dxf[gy * gw + gx] = su - u;
+      dyf[gy * gw + gx] = sv - v;
+    }
+  }
+  const dest = document.createElement('canvas'); dest.width = rw; dest.height = rh;
+  const dctx = dest.getContext('2d');
+  const BAND = 96;
+  for(let y0 = 0; y0 < rh; y0 += BAND){
+    const bh = Math.min(BAND, rh - y0);
+    const out = dctx.createImageData(rw, bh), od = out.data;
+    for(let j = 0; j < bh; j++){
+      const v = y0 + j;
+      const gy = Math.floor(v / G), fy = (v - gy * G) / G;
+      const r0 = gy * gw, r1 = r0 + gw;
+      for(let u = 0; u < rw; u++){
+        const gx = Math.floor(u / G), fx = (u - gx * G) / G;
+        const i00 = r0 + gx, i10 = i00 + 1, i01 = r1 + gx, i11 = i01 + 1;
+        const a00 = (1 - fx) * (1 - fy), a10 = fx * (1 - fy), a01 = (1 - fx) * fy, a11 = fx * fy;
+        let sx = u + pL + dxf[i00] * a00 + dxf[i10] * a10 + dxf[i01] * a01 + dxf[i11] * a11;
+        let sy = v + pT + dyf[i00] * a00 + dyf[i10] * a10 + dyf[i01] * a01 + dyf[i11] * a11;
+        if(sx < 0) sx = 0; else if(sx > sw - 1.001) sx = sw - 1.001;
+        if(sy < 0) sy = 0; else if(sy > sh - 1.001) sy = sh - 1.001;
+        const x0 = sx | 0, yy0 = sy | 0, x1 = x0 + 1, y1 = yy0 + 1;
+        const fx2 = sx - x0, fy2 = sy - yy0;
+        const w00 = (1 - fx2) * (1 - fy2), w10 = fx2 * (1 - fy2), w01 = (1 - fx2) * fy2, w11 = fx2 * fy2;
+        const ia = (yy0 * sw + x0) * 4, ib = (yy0 * sw + x1) * 4, ic = (y1 * sw + x0) * 4, id2 = (y1 * sw + x1) * 4;
+        const o = (j * rw + u) * 4;
+        od[o]     = sd[ia]     * w00 + sd[ib]     * w10 + sd[ic]     * w01 + sd[id2]     * w11;
+        od[o + 1] = sd[ia + 1] * w00 + sd[ib + 1] * w10 + sd[ic + 1] * w01 + sd[id2 + 1] * w11;
+        od[o + 2] = sd[ia + 2] * w00 + sd[ib + 2] * w10 + sd[ic + 2] * w01 + sd[id2 + 2] * w11;
+        od[o + 3] = 255;
+      }
+    }
+    dctx.putImageData(out, 0, y0);
+  }
+  ctx.drawImage(dest, 0, 0, info.mapW, info.mapH);
+}
+
+function drawTiles(ctx, info, k){
+  const prov = PROVIDERS[info.prov];
+  const kk = k || 1;
+  if(prov.datum === 'gcj02') drawTilesWarped(ctx, info, kk);
+  else drawTilesDirect(ctx, info);
+}
+
+/* ---------- 经纬度网：图框刻度 + 框外经纬度标注（参考版式） ---------- */
+const FONT_SERIF = '"Times New Roman","Nimbus Roman","Liberation Serif",Times,serif';
+function gratStep(spanDeg){
+  const secs = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 18000, 36000, 90000, 180000];
+  const target = Math.max(spanDeg, 1e-5) / 5;
+  for(const s of secs) if(s / 3600 >= target - 1e-12) return s / 3600;
+  return 60;
+}
+function graticule(info){
+  const kx = MPD * Math.cos(info.cLat * RAD), ky = MPD;
+  const dLon = info.spanX / kx, dLat = info.spanY / ky;
+  const sLon = gratStep(dLon), sLat = gratStep(dLat);
+  const lonW = info.cLon - dLon / 2, lonE = info.cLon + dLon / 2;
+  const latS = info.cLat - dLat / 2, latN = info.cLat + dLat / 2;
+  const lngs = [], lats = [];
+  for(let i = Math.ceil(lonW / sLon - 1e-9); i <= Math.floor(lonE / sLon + 1e-9); i++){
+    const v = i * sLon, x = toMap(v, info.cLat, info)[0];
+    if(x > 1 && x < info.mapW - 1) lngs.push({ v, x });
+  }
+  for(let i = Math.ceil(latS / sLat - 1e-9); i <= Math.floor(latN / sLat + 1e-9); i++){
+    const v = i * sLat, y = toMap(info.cLon, v, info)[1];
+    if(y > 1 && y < info.mapH - 1) lats.push({ v, y });
+  }
+  return { lngs, lats };
+}
+function fmtGrat(v, isLat){
+  const dir = isLat ? (v >= 0 ? 'N' : 'S') : (v >= 0 ? 'E' : 'W');
+  const total = Math.round(Math.abs(v) * 3600);
+  const d = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+  const p2 = n => (n < 10 ? '0' : '') + n;
+  return d + '°' + p2(m) + '′' + p2(s) + '″' + dir;
+}
+function drawGraticuleLines(ctx, info){
+  if(S.cfg.gratStyle !== 'lines') return;
+  const g = graticule(info), mm = v => v * info.pxmm;
+  ctx.save();
+  ctx.beginPath();
+  for(const l of g.lngs){ ctx.moveTo(l.x, 0); ctx.lineTo(l.x, info.mapH); }
+  for(const l of g.lats){ ctx.moveTo(0, l.y); ctx.lineTo(info.mapW, l.y); }
+  ctx.lineWidth = Math.max(1, mm(0.2)); ctx.strokeStyle = 'rgba(23,52,40,0.28)';
+  ctx.setLineDash([mm(1.4), mm(0.9)]);
+  ctx.stroke();
+  ctx.restore();
+}
+// 图框刻度（图廓外伸短刻度）与框外经纬度标注：Times New Roman、度分秒全写格式（如 113°25′00″E），左右两侧文字朝外
+function drawGraticuleFrame(ctx, info){
+  const g = graticule(info), mm = v => v * info.pxmm;
+  const fs = mm(3.2), tick = mm(1.2), gap = mm(0.42);
+  const off = tick + gap + fs * 0.5 + mm(0.1);
+  const oc = mm(1.9);
+  ctx.save();
+  // 外图框细线（整幅图面）
+  ctx.lineWidth = Math.max(1, mm(0.22)); ctx.strokeStyle = '#1b2a24';
+  ctx.strokeRect(oc, oc, info.W - oc * 2, info.H - oc * 2);
+  ctx.translate(info.mapX, info.mapY);
+  // 刻度线：沿图廓四边向外伸
+  ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1, mm(0.3)); ctx.strokeStyle = '#1b2a24';
+  ctx.beginPath();
+  for(const l of g.lngs){
+    ctx.moveTo(l.x, 0); ctx.lineTo(l.x, -tick);
+    ctx.moveTo(l.x, info.mapH); ctx.lineTo(l.x, info.mapH + tick);
+  }
+  for(const l of g.lats){
+    ctx.moveTo(0, l.y); ctx.lineTo(-tick, l.y);
+    ctx.moveTo(info.mapW, l.y); ctx.lineTo(info.mapW + tick, l.y);
+  }
+  ctx.stroke();
+  // 经纬度标注
+  ctx.font = '400 ' + fs + 'px ' + FONT_SERIF;
+  ctx.fillStyle = '#101814'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for(const l of g.lngs){
+    const txt = fmtGrat(l.v, false), hw = ctx.measureText(txt).width / 2;
+    const px = clamp(info.mapX + l.x, oc + hw + 1, info.W - oc - hw - 1) - info.mapX;
+    ctx.fillText(txt, px, -off);
+    ctx.fillText(txt, px, info.mapH + off);
+  }
+  for(const l of g.lats){
+    const txt = fmtGrat(l.v, true), tw = ctx.measureText(txt).width / 2;
+    // 上下两端让开水平经度标注行，避免图角处两组标注相碰
+    const gapCorner = mm(0.9);
+    const minY = Math.max(oc + tw + 1, info.mapY - off + fs * 0.5 + gapCorner + tw);
+    const maxY = Math.min(info.H - oc - tw - 1, info.mapY + info.mapH + off - fs * 0.5 - gapCorner - tw);
+    const py = clamp(info.mapY + l.y, Math.min(minY, maxY), Math.max(minY, maxY)) - info.mapY;
+    ctx.save(); ctx.translate(-off, py); ctx.rotate(-Math.PI / 2); ctx.fillText(txt, 0, 0); ctx.restore();
+    ctx.save(); ctx.translate(info.mapW + off, py); ctx.rotate(Math.PI / 2); ctx.fillText(txt, 0, 0); ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawPin(ctx, x, y, pm, color, s){
+  s = s || 1;
+  const mm = v => v * pm * s;
+  const h = mm(9.0), r = mm(2.75);
+  const cy = y - h + r, d = h - r, alpha = Math.acos(r / d);
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(x, y + mm(0.15), mm(2.1), mm(0.62), 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(10,20,15,0.28)'; ctx.fill();
+  const a0 = Math.PI / 2 + alpha, a1 = Math.PI / 2 - alpha + Math.PI * 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + r * Math.cos(a0), cy + r * Math.sin(a0));
+  ctx.arc(x, cy, r, a0, a1, false);
+  ctx.closePath();
+  ctx.fillStyle = color; ctx.fill();
+  ctx.lineJoin = 'round'; ctx.lineWidth = mm(0.5); ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, cy, r * 0.36, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.restore();
+}
+
+function lineMid(pts){
+  let total = 0; const seg = [];
+  for(let i = 1; i < pts.length; i++){
+    const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    seg.push(d); total += d;
+  }
+  let target = total * 0.5, acc = 0;
+  for(let i = 0; i < seg.length; i++){
+    if(acc + seg[i] >= target || i === seg.length - 1){
+      const t = seg[i] ? (target - acc) / seg[i] : 0;
+      const p = pts[i], q = pts[i + 1];
+      const len = seg[i] || 1;
+      return { x: p[0] + (q[0] - p[0]) * t, y: p[1] + (q[1] - p[1]) * t, nx: -(q[1] - p[1]) / len, ny: (q[0] - p[0]) / len };
+    }
+    acc += seg[i];
+  }
+  return { x: pts[0][0], y: pts[0][1], nx: 0, ny: 1 };
+}
+function ringCentroid(pts){
+  let a = 0, cx = 0, cy = 0;
+  for(let i = 0, n = pts.length; i < n; i++){
+    const p = pts[i], q = pts[(i + 1) % n];
+    const f = p[0] * q[1] - q[0] * p[1];
+    a += f; cx += (p[0] + q[0]) * f; cy += (p[1] + q[1]) * f;
+  }
+  if(Math.abs(a) < 1e-14){
+    let sx = 0, sy = 0; for(const p of pts){ sx += p[0]; sy += p[1]; }
+    return [sx / pts.length, sy / pts.length];
+  }
+  return [cx / (3 * a), cy / (3 * a)];
+}
+
+function drawLabels(ctx, info, feats, mm){
+  ctx.save();
+  ctx.font = '700 ' + mm(3.08) + 'px ' + FONT;
+  ctx.lineJoin = 'round';
+  for(let i = 0; i < feats.length; i++){
+    const f = feats[i]; if(!f.name) continue;
+    let x = 0, y = 0, align = 'center', base = 'middle';
+    if(f.kind === 'point'){
+      const p = toMap(f.pts[0][0], f.pts[0][1], info);
+      x = p[0] + mm(4.4); y = p[1] - mm(5.0); align = 'left';
+    } else if(f.kind === 'line'){
+      const spts = f.pts.map(p => toMap(p[0], p[1], info));
+      const m = lineMid(spts);
+      let nx = m.nx, ny = m.ny; if(ny < 0){ nx = -nx; ny = -ny; }
+      x = m.x + nx * mm(2.6); y = m.y + ny * mm(2.9);
+    } else if(f.kind === 'polygon'){
+      if(!f.rings.length) continue;
+      const outer = f.rings[0].map(p => toMap(p[0], p[1], info));
+      const c = ringCentroid(outer);
+      x = c[0]; y = c[1];
+    }
+    ctx.textAlign = align; ctx.textBaseline = base;
+    ctx.lineWidth = mm(1.1); ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+    ctx.strokeText(f.name, x, y);
+    ctx.fillStyle = '#16231d';
+    ctx.fillText(f.name, x, y);
+  }
+  ctx.restore();
+}
+
+function drawFeatures(ctx, info){
+  const cfg = S.cfg;
+  const feats = S.data.features;          // 始终按 WGS84 绘制；高德底图已在 drawTiles 中纠偏到 WGS84
+  const col = cfg.color, pm = info.pxmm, mm = v => v * pm;
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+
+  // 1) 面
+  for(const f of feats){
+    if(f.kind !== 'polygon') continue;
+    ctx.beginPath();
+    for(const ring of f.rings){
+      const s = ring.map(p => toMap(p[0], p[1], info));
+      if(!s.length) continue;
+      ctx.moveTo(s[0][0], s[0][1]);
+      for(let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+      ctx.closePath();
+    }
+    ctx.fillStyle = hexA(col, 0.17); ctx.fill('evenodd');
+    ctx.lineWidth = mm(1.9); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+    ctx.lineWidth = mm(0.8); ctx.strokeStyle = col; ctx.stroke();
+  }
+  // 2) 线
+  for(const f of feats){
+    if(f.kind !== 'line') continue;
+    ctx.beginPath();
+    for(let i = 0; i < f.pts.length; i++){
+      const q = toMap(f.pts[i][0], f.pts[i][1], info);
+      if(i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+    }
+    ctx.lineWidth = mm(1.9); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+    ctx.lineWidth = mm(0.85); ctx.strokeStyle = col; ctx.stroke();
+  }
+  // 3) 名称注记
+  if(cfg.labels) drawLabels(ctx, info, feats, mm);
+  // 4) 点
+  for(const f of feats){
+    if(f.kind !== 'point') continue;
+    const p = toMap(f.pts[0][0], f.pts[0][1], info);
+    drawPin(ctx, p[0], p[1], pm, col, 1);
+  }
+  ctx.restore();
+}
+
+/* ============================================================
+ * 绘制：图面整饰（标题 / 指北针 / 比例尺 / 图例 / 名片）
+ * ============================================================ */
+function panel(ctx, x, y, w, h, r, mm){
+  ctx.save();
+  ctx.shadowColor = 'rgba(10,22,16,0.22)'; ctx.shadowBlur = mm(2.2); ctx.shadowOffsetY = mm(0.65);
+  rr(ctx, x, y, w, h, r); ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fill();
+  ctx.restore();
+  ctx.save();
+  rr(ctx, x, y, w, h, r); ctx.lineWidth = mm(0.22); ctx.strokeStyle = 'rgba(22,38,30,0.16)'; ctx.stroke();
+  ctx.restore();
+}
+
+function drawTitle(ctx, info){
+  const cfg = S.cfg, mm = v => v * info.pxmm;
+  if(!cfg.showTitle) return;
+  const title = (cfg.title || '').trim(), sub = (cfg.subtitle || '').trim();
+  if(!title && !sub) return;
+  const inset = mm(4);
+  // 左右各预留指北针（10.6mm）与安全间距，保证标题不压到右上角指北针
+  const maxW = Math.max(mm(30), info.mapW - 2 * (mm(10.6) + inset + mm(7)));
+  const setFont = (w, px) => { ctx.font = w + ' ' + px + 'px ' + FONT; };
+  let fs = mm(7.3);
+  setFont(800, fs);
+  while(title && ctx.measureText(title).width > maxW && fs > mm(4.6)){ fs -= mm(0.2); setFont(800, fs); }
+  let tLines = [];
+  if(title){
+    if(ctx.measureText(title).width > maxW) tLines = wrapText(ctx, title, maxW).slice(0, 2);
+    else tLines = [title];
+  }
+  let sfs = mm(3.1);
+  setFont(500, sfs);
+  while(sub && ctx.measureText(sub).width > maxW && sfs > mm(2.7)){ sfs -= mm(0.1); setFont(500, sfs); }
+  let sLines = [];
+  if(sub){
+    sLines = ctx.measureText(sub).width > maxW ? wrapText(ctx, sub, maxW).slice(0, 2) : [sub];
+  }
+  setFont(800, fs);
+  let tW = 0; for(const ln of tLines) tW = Math.max(tW, ctx.measureText(ln).width);
+  setFont(500, sfs);
+  let sW = 0; for(const ln of sLines) sW = Math.max(sW, ctx.measureText(ln).width);
+  const padX = mm(5.8), padT = mm(3.3), padB = mm(3.1);
+  const tLH = fs * 1.16, sLH = sfs * 1.38, tGap = tLines.length > 1 ? mm(0.25) : 0;
+  const gap = (tLines.length && sLines.length) ? mm(0.7) : 0;
+  const tH = tLines.length ? tLines.length * tLH + (tLines.length - 1) * tGap : 0;
+  const sH = sLines.length ? sLines.length * sLH : 0;
+  const w = Math.max(tW, sW) + padX * 2;
+  const h = padT + tH + gap + sH + padB;
+  const x = (info.mapW - w) / 2, y = inset;
+  panel(ctx, x, y, w, h, mm(2.6), mm);
+  ctx.save();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let top = y + padT;
+  if(tLines.length){
+    setFont(800, fs); ctx.fillStyle = '#13231c';
+    for(const ln of tLines){ ctx.fillText(ln, x + w / 2, top + tLH / 2 + fs * 0.03); top += tLH + tGap; }
+    top -= tGap;
+  }
+  top += gap;
+  if(sLines.length){
+    setFont(500, sfs); ctx.fillStyle = '#5e6f66';
+    for(const ln of sLines){ ctx.fillText(ln, x + w / 2, top + sLH / 2); top += sLH; }
+  }
+  ctx.restore();
+}
+
+function drawNorth(ctx, info){
+  const mm = v => v * info.pxmm;
+  const nw = mm(10.6), nh = mm(15.7), inset = mm(4);
+  const x = info.mapW - inset - nw, y = inset, cx = x + nw / 2;
+  panel(ctx, x, y, nw, nh, mm(2.0), mm);
+  ctx.save();
+  ctx.font = '800 ' + mm(3.7) + 'px ' + FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#182a23';
+  ctx.fillText('N', cx, y + mm(4.4));
+  const tip = [cx, y + mm(6.8)], bl = [cx - mm(2.4), y + mm(14.0)], notch = [cx, y + mm(11.9)], br = [cx + mm(2.4), y + mm(14.0)];
+  ctx.lineJoin = 'miter'; ctx.lineCap = 'butt';
+  // 右半：白底描边
+  ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(notch[0], notch[1]); ctx.lineTo(br[0], br[1]); ctx.closePath();
+  ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.lineWidth = mm(0.28); ctx.strokeStyle = '#182a23'; ctx.stroke();
+  // 左半：深色
+  ctx.beginPath(); ctx.moveTo(tip[0], tip[1]); ctx.lineTo(bl[0], bl[1]); ctx.lineTo(notch[0], notch[1]); ctx.closePath();
+  ctx.fillStyle = '#182a23'; ctx.fill();
+  ctx.restore();
+}
+
+function niceFloor(v){
+  if(!(v > 0)) return 1;
+  const e = Math.floor(Math.log10(v));
+  const f = v / Math.pow(10, e);
+  const m = f >= 5 ? 5 : f >= 2 ? 2 : 1;
+  return m * Math.pow(10, e);
+}
+function fmtDist(v, L, withUnit){
+  const km = L >= 1000;
+  const x = km ? v / 1000 : v;
+  let s = Math.abs(x - Math.round(x)) < 1e-6 ? String(Math.round(x)) : x.toFixed(1);
+  return withUnit ? s + ' ' + (km ? 'km' : 'm') : s;
+}
+function drawScaleBar(ctx, info){
+  const mm = v => v * info.pxmm, inset = mm(4);
+  const L = niceFloor(info.spanX * 0.20);
+  const barPx = L / info.mpp, barMm = barPx / mm(1);
+  const denom = info.denom;
+  const ratioText = '比例尺 1:' + fmtInt(denom);
+  const rfs = mm(2.75), lfs = mm(2.25);
+  ctx.save();
+  ctx.font = '700 ' + rfs + 'px ' + FONT; const rw = ctx.measureText(ratioText).width;
+  ctx.font = '600 ' + lfs + 'px ' + FONT;
+  const l0 = fmtDist(0, L, false), l1 = fmtDist(L / 2, L, false), l2 = fmtDist(L, L, true);
+  const w0 = ctx.measureText(l0).width, w2 = ctx.measureText(l2).width;
+  const padX = mm(2.8), padT = mm(2.2), padB = mm(2.0);
+  const rH = rfs * 1.25, gap1 = mm(1.15), barH = mm(1.35), gap2 = mm(0.95), lH = lfs * 1.3;
+  const barStart = padX + w0 / 2;
+  const contentW = Math.max(rw, barStart + barPx + w2 / 2, barStart + barPx);
+  const w = contentW + padX, h = padT + rH + gap1 + barH + gap2 + lH + padB;
+  const x = inset, y = info.mapH - inset - h;
+  panel(ctx, x, y, w, h, mm(2.1), mm);
+  ctx.fillStyle = '#1a2822'; ctx.font = '700 ' + rfs + 'px ' + FONT;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(ratioText, x + padX, y + padT + rH / 2);
+  const barX = x + barStart, barY = y + padT + rH + gap1;
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(barX, barY, barPx, barH);
+  ctx.fillStyle = '#1b2a24';
+  ctx.fillRect(barX, barY, barPx / 4, barH);
+  ctx.fillRect(barX + barPx / 2, barY, barPx / 4, barH);
+  ctx.lineWidth = Math.max(1, mm(0.2)); ctx.strokeStyle = '#1b2a24';
+  ctx.strokeRect(barX, barY, barPx, barH);
+  ctx.font = '600 ' + lfs + 'px ' + FONT; ctx.fillStyle = '#1b2a24'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const ly = barY + barH + gap2 + lH / 2;
+  ctx.fillText(l0, barX, ly);
+  ctx.fillText(l1, barX + barPx / 2, ly);
+  ctx.fillText(l2, barX + barPx, ly);
+  ctx.restore();
+}
+
+function drawLegend(ctx, info){
+  const mm = v => v * info.pxmm, inset = mm(4);
+  const col = S.cfg.color, prov = PROVIDERS[info.prov];
+  const has = { point: false, line: false, polygon: false };
+  for(const f of S.data.features) has[f.kind] = true;
+  const items = [];
+  if(has.point) items.push({ kind: 'point', text: '项目位置' });
+  if(has.line) items.push({ kind: 'line', text: '项目线路' });
+  if(has.polygon) items.push({ kind: 'polygon', text: '项目范围' });
+  if(S.cfg.graticule && S.cfg.gratStyle === 'lines') items.push({ kind: 'grat', text: '经纬网' });
+  const cred = '底图：' + prov.credit;
+  const padX = mm(3.6), padT = mm(3.2), padB = mm(2.8);
+  const tfs = mm(3.4), ifs = mm(2.9), cfs = mm(2.05);
+  const symW = mm(8.6), symGap = mm(2.4), creditMax = mm(36);
+  ctx.save();
+  ctx.font = '500 ' + cfs + 'px ' + FONT;
+  const creditLines = wrapText(ctx, cred, creditMax);
+  ctx.font = '600 ' + ifs + 'px ' + FONT;
+  let textW = 0; for(const it of items) textW = Math.max(textW, ctx.measureText(it.text).width);
+  ctx.font = '500 ' + cfs + 'px ' + FONT;
+  let credW = 0; for(const ln of creditLines) credW = Math.max(credW, ctx.measureText(ln).width);
+  const rowH = mm(5.9), titleH = tfs * 1.25;
+  const innerW = Math.max(symW + symGap + textW, credW, mm(16));
+  const w = padX * 2 + innerW;
+  const credH = creditLines.length * cfs * 1.5;
+  const h = padT + titleH + mm(1.5) + items.length * rowH + (creditLines.length ? mm(2.4) + credH : 0) + padB;
+  const x = info.mapW - inset - w, y = info.mapH - inset - h;
+  panel(ctx, x, y, w, h, mm(2.6), mm);
+  // 标题
+  ctx.fillStyle = col; rr(ctx, x + padX, y + padT + titleH * 0.1, mm(0.95), titleH * 0.8, mm(0.45)); ctx.fill();
+  ctx.font = '800 ' + tfs + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#17271f';
+  ctx.fillText('图 例', x + padX + mm(2.3), y + padT + titleH / 2 + mm(0.05));
+  let cy = y + padT + titleH + mm(1.5);
+  for(const it of items){
+    const midY = cy + rowH / 2, sx = x + padX;
+    if(it.kind === 'point'){
+      drawPin(ctx, sx + symW / 2, midY + mm(2.05), info.pxmm, col, 0.46);
+    } else if(it.kind === 'line'){
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx + mm(0.4), midY); ctx.lineTo(sx + symW - mm(0.4), midY);
+      ctx.lineWidth = mm(1.9); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+      ctx.lineWidth = mm(0.85); ctx.strokeStyle = col; ctx.stroke();
+      ctx.restore();
+    } else if(it.kind === 'grat'){
+      ctx.save(); ctx.lineWidth = mm(0.28); ctx.strokeStyle = 'rgba(23,52,40,0.6)'; ctx.setLineDash([mm(1.3), mm(0.85)]);
+      ctx.beginPath(); ctx.moveTo(sx + mm(0.4), midY); ctx.lineTo(sx + symW - mm(0.4), midY); ctx.stroke(); ctx.restore();
+    } else {
+      const bw = mm(5.6), bh = mm(3.8);
+      ctx.save(); rr(ctx, sx + (symW - bw) / 2, midY - bh / 2, bw, bh, mm(0.55));
+      ctx.fillStyle = hexA(col, 0.18); ctx.fill();
+      ctx.lineWidth = mm(0.62); ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
+    }
+    ctx.font = '600 ' + ifs + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#1e2c25';
+    ctx.fillText(it.text, sx + symW + symGap, midY + mm(0.06));
+    cy += rowH;
+  }
+  if(creditLines.length){
+    cy += mm(0.9);
+    ctx.strokeStyle = 'rgba(23,39,31,0.12)'; ctx.lineWidth = Math.max(1, mm(0.2));
+    ctx.beginPath(); ctx.moveTo(x + padX, cy); ctx.lineTo(x + w - padX, cy); ctx.stroke();
+    cy += mm(1.5);
+    ctx.font = '500 ' + cfs + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; ctx.fillStyle = '#7c8982';
+    for(const ln of creditLines){ ctx.fillText(ln, x + padX, cy); cy += cfs * 1.5; }
+  }
+  ctx.restore();
+}
+
+function drawPoster(ctx, info, k){
+  const mm = v => v * info.pxmm;
+  ctx.save();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, info.W, info.H);
+  // 地图区域
+  ctx.save();
+  ctx.beginPath(); ctx.rect(info.mapX, info.mapY, info.mapW, info.mapH); ctx.clip();
+  ctx.translate(info.mapX, info.mapY);
+  ctx.fillStyle = PROVIDERS[info.prov].bg; ctx.fillRect(0, 0, info.mapW, info.mapH);
+  drawTiles(ctx, info, k);
+  if(S.cfg.graticule) drawGraticuleLines(ctx, info);
+  drawFeatures(ctx, info);
+  drawTitle(ctx, info);
+  drawNorth(ctx, info);
+  drawScaleBar(ctx, info);
+  drawLegend(ctx, info);
+  ctx.restore();
+  // 图廓线
+  ctx.lineWidth = mm(0.42); ctx.strokeStyle = '#1b2a24';
+  ctx.strokeRect(info.mapX, info.mapY, info.mapW, info.mapH);
+  // 图框刻度与框外经纬度标注
+  if(S.cfg.graticule) drawGraticuleFrame(ctx, info);
+  ctx.restore();
+}
+
+/* ============================================================
+ * 预览渲染
+ * ============================================================ */
+let _rafId = 0;
+function requestRender(){
+  if(_rafId) return;
+  _rafId = requestAnimationFrame(() => { _rafId = 0; renderPreview(); });
+}
+
+function renderPreview(){
+  const info = computeInfo();
+  S.mapInfo = info;
+  const canvas = $('#mapCanvas'), wrap = $('#canvasWrap'), empty = $('#emptyState');
+  if(!info){
+    canvas.style.display = 'none'; canvas.removeAttribute('width'); canvas.removeAttribute('height');
+    empty.style.display = 'flex';
+    updateUI(null);
+    return;
+  }
+  canvas.style.display = 'block'; empty.style.display = 'none';
+  if(!wrap.clientWidth) return;
+  const sticky = window.innerWidth > 980;
+  const bodyEl = $('.stage-body'), headEl = $('.stage-head'), footEl = $('.stage-foot');
+  const bcs = window.getComputedStyle(bodyEl);
+  const chrome = headEl.offsetHeight + footEl.offsetHeight + (parseFloat(bcs.paddingTop) || 0) + (parseFloat(bcs.paddingBottom) || 0);
+  const avail = sticky ? (window.innerHeight - 76 - chrome - 14) : (Math.round(window.innerHeight * 0.68) - chrome);
+  const maxH = Math.max(260, avail);
+  let dispW = Math.min(wrap.clientWidth, 920);
+  let dispH = dispW * info.H / info.W;
+  if(dispH > maxH){ dispH = maxH; dispW = dispH * info.W / info.H; }
+  canvas.style.width = Math.round(dispW) + 'px';
+  canvas.style.height = Math.round(dispH) + 'px';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  let backW = Math.round(dispW * dpr);
+  backW = Math.max(320, Math.min(backW, Math.round(info.W * 1.15), 1500));
+  const backH = Math.max(200, Math.round(backW * info.H / info.W));
+  if(canvas.width !== backW || canvas.height !== backH){ canvas.width = backW; canvas.height = backH; }
+  const ctx = canvas.getContext('2d');
+  const k = backW / info.W;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, backW, backH);
+  ctx.setTransform(k, 0, 0, k, 0, 0);
+  drawPoster(ctx, info, k);
+  updateUI(info);
+}
+
+/* ============================================================
+ * 界面状态刷新
+ * ============================================================ */
+function renderDataInfo(){
+  const el = $('#dataInfo'); const d = S.data;
+  if(!d){ el.hidden = true; el.innerHTML = ''; return; }
+  const c = { point: 0, line: 0, polygon: 0 };
+  for(const f of d.features) c[f.kind]++;
+  const kmX = (d.bbox[2] - d.bbox[0]) * MPD * Math.cos((d.bbox[1] + d.bbox[3]) / 2 * RAD) / 1000;
+  const kmY = (d.bbox[3] - d.bbox[1]) * MPD / 1000;
+  const badges = [];
+  if(c.polygon) badges.push('<span class="badge">面 ' + c.polygon + '</span>');
+  if(c.line) badges.push('<span class="badge">线 ' + c.line + '</span>');
+  if(c.point) badges.push('<span class="badge">点 ' + c.point + '</span>');
+  el.hidden = false;
+  el.innerHTML = '<div class="di-top"><span class="di-name" title="' + esc(d.src) + '">' + esc(d.src) + '</span>' + badges.join('') + '</div>' +
+    '<div class="di-sub">要素 ' + d.features.length + ' 个 · 数据范围约 ' + kmX.toFixed(2) + ' × ' + kmY.toFixed(2) + ' km（东西 × 南北）</div>';
+}
+
+function updateTileStatus(st){
+  const el = $('#tileStatus');
+  el.className = 'tile-status';
+  if(st.nokey){ el.textContent = '天地图：未填写密钥 tk'; el.classList.add('warn'); return; }
+  if(st.loading > 0){
+    el.textContent = '底图加载中 ' + (st.ok + st.err + st.nocors) + '/' + st.total;
+    el.classList.add('busy');
+  } else if(st.ok + st.nocors === 0 && st.err > 0){
+    el.textContent = '底图加载失败（' + st.err + ' 张瓦片不可用），请切换底图';
+    el.classList.add('err');
+  } else if(st.err > 0){
+    el.textContent = '底图已就绪 · ' + st.err + ' 张瓦片加载失败';
+    el.classList.add('warn');
+  } else {
+    el.textContent = '底图已就绪 · ' + (st.ok + st.nocors) + ' 张瓦片';
+    el.classList.add('ok');
+  }
+}
+
+function updateUI(info){
+  const cfg = S.cfg;
+  renderDataInfo();
+  const prov = PROVIDERS[cfg.provider];
+  $('#tdtKeyRow').classList.toggle('hidden', !prov.needKey);
+  $('#provNote').textContent = (PROV_NOTES[cfg.provider] || '') + (cfg.fontMode && cfg.fontMode !== 'std' ? ' ' + FONT_NOTE : '');
+  const bufM = cfg.bufferVal * (cfg.bufferUnit === 'km' ? 1000 : 1);
+  $$('#bufChips .mini-chip').forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.m) - bufM) < 0.5));
+
+  const hasData = !!info;
+  const manual = !!(info && info.manual);
+  ['btnExport', 'btnCopy', 'btnFit'].forEach(id => { const b = $('#' + id); if(b) b.disabled = !hasData || S.exportBusy; });
+  ['btnZoomIn', 'btnZoomOut'].forEach(id => { const b = $('#' + id); if(b) b.disabled = !hasData || S.exportBusy || manual; });
+  $('#btnExportLabel').textContent = S.exportBusy ? '正在导出…' : '导出 PNG（' + cfg.dpi + ' ppi）';
+
+  if(hasData){
+    $('#chipRange').textContent = '图面 ' + (info.spanX / 1000).toFixed(2) + ' × ' + (info.spanY / 1000).toFixed(2) + ' km';
+    $('#chipScale').textContent = '比例尺 1:' + fmtInt(info.denom);
+    $('#chipSize').textContent = '图幅 ' + info.mapW + ' × ' + info.mapH + ' px';
+    const moved = manual || Math.abs(S.view.zoom - 1) > 1e-6 || Math.abs(S.view.offX) > 1e-6 || Math.abs(S.view.offY) > 1e-6;
+    let ri = '图面范围约 ' + (info.spanX / 1000).toFixed(2) + ' × ' + (info.spanY / 1000).toFixed(2) + ' km（东西 × 南北）';
+    if(info.manual){
+      ri += ' · 手动比例尺固定 1:' + fmtInt(info.denom) + '（预览仅可拖动平移，缩放已锁定）';
+      if(!info.dataCovers) ri += '；⚠ 当前图幅未覆盖全部数据，请减小分母或增大成品宽度';
+    } else if(moved){
+      ri += ' · 已手动调整构图，可点「适配范围」复位';
+    }
+    $('#rangeInfo').textContent = ri;
+    $('#autoScaleHint').textContent = info.manual
+      ? '按当前数据与外扩距离，自动构图约为 1:' + fmtInt(info.autoDenom) + '；手动模式保持 1:' + fmtInt(info.denom) + ' 固定比例尺，图面范围随成品宽度换算，可拖动平移。'
+      : '比例尺自动按数据范围与外扩距离计算（当前约 1:' + fmtInt(info.autoDenom) + '）；切换到「手动 1 :」可指定固定比例尺（分母），图面范围随图幅宽度换算，预览可拖动平移。';
+    $('#outInfo').innerHTML = '成品 <b>' + info.W + ' × ' + info.H + ' px</b> · ' + info.dpi + ' ppi · 约 ' + (info.W * info.H / 1e6).toFixed(1) + ' 百万像素<br>打印尺寸约 ' + (info.W / info.dpi * 2.54).toFixed(1) + ' × ' + (info.H / info.dpi * 2.54).toFixed(1) + ' cm（按 ' + info.dpi + ' ppi 插入即为此尺寸）';
+    updateTileStatus(tileStats(info));
+  } else {
+    $('#chipRange').textContent = '图面 —';
+    $('#chipScale').textContent = '比例尺 —';
+    $('#chipSize').textContent = '图幅 —';
+    $('#rangeInfo').textContent = '导入数据后显示图面范围';
+    $('#autoScaleHint').textContent = '比例尺自动按数据范围与外扩距离计算；切换到「手动 1 :」可指定固定比例尺（分母），图面范围随图幅宽度换算。';
+    $('#outInfo').textContent = '导入数据后自动计算输出尺寸';
+    const el = $('#tileStatus'); el.className = 'tile-status'; el.textContent = '底图：等待数据';
+  }
+}
+
+/* ============================================================
+ * 导出：PNG + pHYs 分辨率
+ * ============================================================ */
+const CRC_TABLE = (function(){
+  const t = new Uint32Array(256);
+  for(let n = 0; n < 256; n++){
+    let c = n;
+    for(let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[n] = c >>> 0;
+  }
+  return t;
+})();
+function crc32(u8, start, end){
+  let c = 0xFFFFFFFF;
+  for(let i = start; i < end; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function addPngPhys(buf, ppm){
+  const src = new Uint8Array(buf);
+  const sig = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+  for(let i = 0; i < 8; i++) if(src[i] !== sig[i]) return src;
+  const dv = new DataView(buf);
+  let off = 8, insertAt = -1;
+  while(off + 12 <= src.length){
+    const len = dv.getUint32(off);
+    const type = String.fromCharCode(src[off + 4], src[off + 5], src[off + 6], src[off + 7]);
+    if(type === 'pHYs') return src;
+    if(type === 'IHDR'){ insertAt = off + 12 + len; break; }
+    off += 12 + len;
+  }
+  if(insertAt < 0) return src;
+  const chunk = new Uint8Array(21);
+  const cdv = new DataView(chunk.buffer);
+  cdv.setUint32(0, 9);
+  chunk[4] = 0x70; chunk[5] = 0x48; chunk[6] = 0x59; chunk[7] = 0x73; // "pHYs"
+  cdv.setUint32(8, ppm); cdv.setUint32(12, ppm); chunk[16] = 1;         // 单位：米
+  cdv.setUint32(17, crc32(chunk, 4, 17));
+  const out = new Uint8Array(src.length + 21);
+  out.set(src.subarray(0, insertAt), 0);
+  out.set(chunk, insertAt);
+  out.set(src.subarray(insertAt), insertAt + 21);
+  return out;
+}
+function downloadBlob(blob, filename){
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url; a.download = filename; a.style.display = 'none';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+function setBusyText(t){ const el = $('#busyText'); if(el) el.textContent = t; }
+function showBusy(show, text){
+  const ov = $('#busyOverlay');
+  ov.classList.toggle('show', !!show);
+  ov.setAttribute('aria-hidden', show ? 'false' : 'true');
+  if(text) setBusyText(text);
+}
+async function renderPosterBlob(info, onProgress){
+  const st = await waitForTiles(info, onProgress);
+  if(st.nokey) throw new Error('请先填写天地图服务密钥（tk）');
+  if(st.nocors > 0){
+    throw new Error('当前底图瓦片未开放跨域读取（CORS），浏览器会拦截导出，请切换为高德 / Esri / OSM 底图');
+  }
+  const failed = st.err + st.loading;
+  if(st.ok === 0){
+    throw new Error(st.loading > 0 ? '底图瓦片加载超时，请检查网络后重试，或切换为高德 / Esri 底图' : '底图瓦片全部加载失败，请检查网络或切换底图后重试');
+  }
+  const c = document.createElement('canvas');
+  c.width = info.W; c.height = info.H;
+  const ctx = c.getContext('2d');
+  drawPoster(ctx, info, 1);
+  let blob;
+  try{
+    blob = await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画布生成图片失败')), 'image/png'));
+  }catch(e){
+    throw new Error('浏览器拦截了图片导出（画布跨域污染），请改用高德 / Esri 底图');
+  }
+  const buf = await blob.arrayBuffer();
+  let out;
+  try{ out = addPngPhys(buf, Math.round(info.dpi / 0.0254)); }
+  catch(e){ out = new Uint8Array(buf); }
+  return { blob: new Blob([out], { type: 'image/png' }), errTiles: failed, st };
+}
+function precheckExport(){
+  const info = computeInfo();
+  if(!info){ toast('请先导入项目位置数据（GeoJSON / KML / CSV），或点击「加载示例数据」', 'warn'); return null; }
+  const prov = PROVIDERS[S.cfg.provider];
+  if(prov.needKey && !S.cfg.tk.trim()){
+    toast('天地图底图需要先填写服务密钥 tk（可在天地图官网免费申请）', 'warn', 4200);
+    const inp = $('#inpTk'); if(inp){ inp.focus(); }
+    return null;
+  }
+  if(info.W * info.H > 42e6){
+    toast('输出尺寸过大（约 ' + (info.W * info.H / 1e6).toFixed(0) + ' 百万像素），请降低成品宽度或 DPI', 'warn', 4600);
+    return null;
+  }
+  return info;
+}
+async function doExport(){
+  if(S.exportBusy) return;
+  const info = precheckExport(); if(!info) return;
+  S.exportBusy = true; showBusy(true, '正在加载底图瓦片…'); updateUI(info);
+  try{
+    const res = await renderPosterBlob(info, st => setBusyText('正在加载底图瓦片 ' + (st.ok + st.err + st.nocors) + ' / ' + st.total));
+    setBusyText('正在合成高清图像…');
+    await sleep(30);
+    const fname = safeName(S.cfg.title || '交通位置图') + '_' + info.dpi + 'ppi_' + info.W + 'x' + info.H + '.png';
+    downloadBlob(res.blob, fname);
+    toast('已导出 ' + info.W + ' × ' + info.H + ' px · ' + info.dpi + ' ppi · ' + (res.blob.size / 1024).toFixed(0) + ' KB' + (res.errTiles ? '（有 ' + res.errTiles + ' 张瓦片未加载，图面可能不完整）' : ''), res.errTiles ? 'warn' : 'ok', 4600);
+  }catch(err){
+    console.error(err);
+    toast('导出失败：' + err.message, 'err', 6000);
+  }finally{
+    S.exportBusy = false; showBusy(false); updateUI(computeInfo());
+  }
+}
+async function doCopy(){
+  if(S.exportBusy) return;
+  const info = precheckExport(); if(!info) return;
+  if(!navigator.clipboard || !window.ClipboardItem){
+    toast('当前浏览器不支持写入剪贴板，请使用「导出 PNG」', 'warn', 4200); return;
+  }
+  S.exportBusy = true; showBusy(true, '正在加载底图瓦片…'); updateUI(info);
+  try{
+    const res = await renderPosterBlob(info, st => setBusyText('正在加载底图瓦片 ' + (st.ok + st.err + st.nocors) + ' / ' + st.total));
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': res.blob })]);
+    toast('已复制到剪贴板（' + info.W + ' × ' + info.H + ' px），可直接粘贴到 Word / WPS / PPT', 'ok', 4200);
+  }catch(err){
+    console.error(err);
+    toast('复制失败：' + (err && err.message ? err.message : '浏览器未授权剪贴板') + '，请改用「导出 PNG」', 'err', 5200);
+  }finally{
+    S.exportBusy = false; showBusy(false); updateUI(computeInfo());
+  }
+}
+
+/* ============================================================
+ * 数据加载
+ * ============================================================ */
+function setViewFromData(){
+  const d = S.data;
+  renderDataInfo();
+}
+function setData(raw, src, label, crs, silent){
+  const c = canonicalize(raw.features, crs);
+  S.raw = { features: raw.features };
+  S.data = { features: c.features, bbox: c.bbox, src: src, label: label };
+  if(!S.cfg.subtitleTouched){
+    S.cfg.subtitle = label || '';
+    const el = $('#inpSubtitle'); if(el) el.value = S.cfg.subtitle;
+  }
+  resetView();
+  requestRender();
+  if(!silent){
+    const n = c.features.length;
+    const cnt = { point: 0, line: 0, polygon: 0 }; c.features.forEach(f => cnt[f.kind]++);
+    toast('已加载 ' + n + ' 个要素（点 ' + cnt.point + ' · 线 ' + cnt.line + ' · 面 ' + cnt.polygon + '）', 'ok');
+  }
+}
+function loadDemo(silent){
+  S.cfg.inputCrs = 'wgs84';
+  const sel = $('#selInputCrs'); if(sel) sel.value = 'wgs84';
+  setData({ features: DEMO.features }, DEMO.src, DEMO.label, 'wgs84', silent);
+}
+function clearData(){
+  S.data = null; S.raw = null;
+  resetView();
+  requestRender();
+}
+function autoLabel(raw, fileName){
+  const names = [];
+  for(const f of raw.features){
+    const n = (f.name || '').trim();
+    if(n && names.indexOf(n) < 0) names.push(n);
+  }
+  if(names.length === 1) return names[0].slice(0, 40);
+  const joined = names.join('、');
+  if(names.length > 1 && names.length <= 3 && joined.length <= 24) return joined;
+  return String(fileName).replace(/\.[^.]+$/, '').slice(0, 40);
+}
+function extOf(name){ return (String(name).split('.').pop() || '').toLowerCase(); }
+function baseOf(name){ return String(name).replace(/\.[^.]+$/, '').toLowerCase(); }
+async function handleFiles(fileList){
+  const files = Array.prototype.slice.call(fileList || []);
+  if(!files.length) return;
+  const total = files.reduce((s, f) => s + (f.size || 0), 0);
+  if(total > 80 * 1024 * 1024){ toast('文件过大（超过 80 MB），请先在 GIS 中简化要素后再导入', 'warn', 4200); return; }
+  try{
+    const MAIN = ['shp', 'geojson', 'json', 'kml', 'kmz', 'csv', 'tsv', 'txt'];
+    const main = files.find(f => MAIN.indexOf(extOf(f.name)) >= 0) || files[0];
+    const ext = extOf(main.name);
+    let raw, crs = S.cfg.inputCrs, srcName = main.name;
+    if(ext === 'kmz'){
+      raw = await parseKmzBuffer(await main.arrayBuffer());
+    } else if(ext === 'shp'){
+      const base = baseOf(main.name);
+      const pick = e => files.find(f => extOf(f.name) === e && baseOf(f.name) === base) || files.find(f => extOf(f.name) === e);
+      const dbfF = pick('dbf'), prjF = pick('prj');
+      const dbfBuf = dbfF ? await dbfF.arrayBuffer() : null;
+      const prjTxt = prjF ? await prjF.text() : '';
+      const prj = prjTxt ? parsePrj(prjTxt) : null;
+      const names = dbfBuf ? parseDbfNames(dbfBuf) : null;
+      raw = parseShp(await main.arrayBuffer(), names, prj);
+      srcName = main.name + (dbfF ? ' + ' + dbfF.name : '') + (prjF ? ' + ' + prjF.name : '');
+      if(raw.projected){
+        crs = 'wgs84';           // 已按 .prj 反算成经纬度
+      } else {
+        let big = false;
+        for(const f of raw.features){
+          const pts = f.kind === 'polygon' ? f.rings[0] : f.pts;
+          const p = pts && pts[0];
+          if(p && (Math.abs(p[0]) > 180 || Math.abs(p[1]) > 90)){ big = true; break; }
+        }
+        if(big) throw new Error('SHP 坐标为米制投影值（如 CGCS2000 高斯投影 / UTM）。请把同名 .prj 文件一起选中以自动反算，或先在 GIS 中转为 WGS84 经纬度');
+        if(prjF) crs = 'wgs84'; // .prj 为地理坐标系（WGS84 / CGCS2000）
+      }
+    } else {
+      const text = await main.text();
+      raw = parseAny(main.name, text);
+    }
+    const label = autoLabel(raw, main.name);
+    setData(raw, srcName, label, crs, false);
+    if(ext === 'shp'){
+      const notes = [];
+      if(!files.some(f => extOf(f.name) === 'dbf')) notes.push('未同时选中 .dbf，要素名称注记为空');
+      if(raw.projected) notes.push('已按 .prj 把投影坐标反算为经纬度');
+      if(notes.length) toast(notes.join('；'), 'ok', 4200);
+    }
+  }catch(err){
+    console.error(err);
+    toast('读取失败：' + (err && err.message ? err.message : '无法解析该文件'), 'err', 6400);
+  }
+}
+
+/* ============================================================
+ * 交互：预览平移 / 缩放 / 坐标
+ * ============================================================ */
+let drag = null;
+function zoomAround(mx, my, factor){
+  const info = S.mapInfo; if(!info || info.manual) return;   // 手动比例尺下锁定缩放，保证 1:N 不被改变
+  const nz = clamp(S.view.zoom * factor, ZMIN, ZMAX);
+  const f = nz / S.view.zoom;
+  if(Math.abs(f - 1) < 1e-6) return;
+  const mpp = info.mpp;
+  const rx = (mx - info.mapW / 2) * mpp, ry = -(my - info.mapH / 2) * mpp;
+  S.view.offX += rx * (1 - 1 / f);
+  S.view.offY += ry * (1 - 1 / f);
+  S.view.zoom = nz;
+  requestRender();
+}
+function zoomAtPointer(e, factor){
+  const info = S.mapInfo, canvas = $('#mapCanvas'); if(!info) return;
+  const rect = canvas.getBoundingClientRect(); const sc = info.W / rect.width;
+  zoomAround((e.clientX - rect.left) * sc - info.mapX, (e.clientY - rect.top) * sc - info.mapY, factor);
+}
+function bindCanvas(){
+  const canvas = $('#mapCanvas');
+  canvas.addEventListener('pointerdown', e => {
+    const info = S.mapInfo; if(!info || e.button !== 0) return;
+    const rect = canvas.getBoundingClientRect();
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, offX: S.view.offX, offY: S.view.offY, sc: info.W / rect.width, mpp: info.mpp };
+    try{ canvas.setPointerCapture(e.pointerId); }catch(err){}
+    canvas.classList.add('dragging');
+    e.preventDefault();
+  });
+  canvas.addEventListener('pointermove', e => {
+    const info = S.mapInfo; if(!info) return;
+    const rect = canvas.getBoundingClientRect(); const sc = info.W / rect.width;
+    if(drag && drag.id === e.pointerId){
+      const dx = (e.clientX - drag.x) * drag.sc, dy = (e.clientY - drag.y) * drag.sc;
+      S.view.offX = drag.offX - dx * drag.mpp;
+      S.view.offY = drag.offY + dy * drag.mpp;
+      requestRender();
+    }
+    const mx = (e.clientX - rect.left) * sc - info.mapX, my = (e.clientY - rect.top) * sc - info.mapY;
+    if(mx >= 0 && my >= 0 && mx <= info.mapW && my <= info.mapH){
+      const ll = fromMap(mx, my, info);
+      $('#coordOut').textContent = '光标 WGS84：' + ll[0].toFixed(6) + '°E，' + ll[1].toFixed(6) + '°N';
+    } else {
+      $('#coordOut').textContent = '光标：—';
+    }
+  });
+  const endDrag = e => {
+    if(drag && drag.id === e.pointerId){
+      drag = null;
+      try{ canvas.releasePointerCapture(e.pointerId); }catch(err){}
+      canvas.classList.remove('dragging');
+    }
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerleave', () => { if(!drag) $('#coordOut').textContent = '光标：—'; });
+  canvas.addEventListener('wheel', e => {
+    const info = S.mapInfo; if(!info) return;
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect(); const sc = info.W / rect.width;
+    const mx = (e.clientX - rect.left) * sc - info.mapX, my = (e.clientY - rect.top) * sc - info.mapY;
+    if(mx < 0 || my < 0 || mx > info.mapW || my > info.mapH) return;
+    const raw = Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0012));
+    zoomAround(mx, my, clamp(raw, 0.75, 1.33));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', e => { e.preventDefault(); zoomAtPointer(e, 1.5); });
+}
+
+/* ============================================================
+ * 事件绑定与初始化
+ * ============================================================ */
+function toast(msg, type, ms){
+  const wrap = $('#toastWrap'); if(!wrap) return;
+  const el = document.createElement('div');
+  el.className = 'toast ' + (type || '');
+  el.textContent = msg;
+  wrap.appendChild(el);
+  setTimeout(() => { el.style.transition = 'opacity .25s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 280); }, ms || 3200);
+}
+function buildProvGrid(){
+  const grid = $('#provGrid'); grid.innerHTML = '';
+  Object.keys(PROVIDERS).forEach(id => {
+    const p = PROVIDERS[id];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'prov' + (id === S.cfg.provider ? ' active' : '');
+    b.dataset.id = id;
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', id === S.cfg.provider ? 'true' : 'false');
+    b.innerHTML = '<b>' + esc(p.label) + '</b><span>' + esc(p.tag) + '</span>';
+    b.addEventListener('click', () => {
+      if(S.cfg.provider === id) return;
+      S.cfg.provider = id;
+      buildProvGrid();
+      requestRender();
+    });
+    grid.appendChild(b);
+  });
+}
+function buildSwatches(){
+  const wrap = $('#swatches'); wrap.innerHTML = '';
+  SWATCHES.forEach(item => {
+    const hex = item[0], name = item[1];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch' + (S.cfg.color === hex ? ' active' : '');
+    b.style.background = hex;
+    b.title = name;
+    b.setAttribute('aria-label', '项目要素配色：' + name);
+    b.addEventListener('click', () => { S.cfg.color = hex; buildSwatches(); requestRender(); });
+    wrap.appendChild(b);
+  });
+}
+function setBufferFromMeters(m){
+  if(m >= 1000){ S.cfg.bufferVal = Math.round(m / 100) / 10; S.cfg.bufferUnit = 'km'; }
+  else { S.cfg.bufferVal = m; S.cfg.bufferUnit = 'm'; }
+  $('#bufVal').value = S.cfg.bufferVal; $('#bufUnit').value = S.cfg.bufferUnit;
+  resetView(); requestRender();
+}
+function bindEvents(){
+  // 文件与示例
+  const dz = $('#dropzone'), fi = $('#fileInput');
+  dz.addEventListener('click', () => fi.click());
+  dz.addEventListener('keydown', e => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); fi.click(); } });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); handleFiles(e.dataTransfer.files); });
+  window.addEventListener('dragover', e => { if(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0) e.preventDefault(); });
+  window.addEventListener('drop', e => { if(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length && !dz.contains(e.target)) e.preventDefault(); });
+  fi.addEventListener('change', () => { handleFiles(fi.files); fi.value = ''; });
+  $('#btnDemo').addEventListener('click', () => loadDemo(false));
+  $('#btnEmptyDemo').addEventListener('click', () => loadDemo(false));
+  $('#btnEmptyPick').addEventListener('click', () => fi.click());
+  $('#btnClear').addEventListener('click', clearData);
+  $('#selInputCrs').addEventListener('change', e => {
+    S.cfg.inputCrs = e.target.value;
+    if(!S.raw) return;
+    try{
+      const c = canonicalize(S.raw.features, S.cfg.inputCrs);
+      S.data.features = c.features; S.data.bbox = c.bbox;
+      resetView(); requestRender();
+      toast('已按 ' + (S.cfg.inputCrs === 'gcj02' ? 'GCJ-02' : 'WGS84') + ' 重新解析项目坐标', 'ok');
+    }catch(err){ toast(err.message, 'err', 5200); }
+  });
+
+  // 天地图密钥
+  $('#inpTk').addEventListener('change', e => { S.cfg.tk = e.target.value.trim(); requestRender(); });
+  $('#inpTk').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
+
+  // 外扩距离
+  const bufVal = $('#bufVal'), bufUnit = $('#bufUnit');
+  const applyBuffer = () => {
+    const v = parseFloat(bufVal.value);
+    if(!isFinite(v) || v < 0){ bufVal.value = S.cfg.bufferVal; return; }
+    const maxV = bufUnit.value === 'km' ? 50 : 50000;
+    S.cfg.bufferVal = Math.min(v, maxV); S.cfg.bufferUnit = bufUnit.value;
+    resetView(); requestRender();
+  };
+  bufVal.addEventListener('input', applyBuffer);
+  bufVal.addEventListener('change', () => { bufVal.value = S.cfg.bufferVal; });
+  bufUnit.addEventListener('change', () => {
+    const v = parseFloat(bufVal.value);
+    if(isFinite(v) && v >= 0){ S.cfg.bufferUnit = bufUnit.value; S.cfg.bufferVal = bufUnit.value === 'km' ? Math.min(v, 50) : Math.min(v, 50000); bufVal.value = S.cfg.bufferVal; resetView(); requestRender(); }
+  });
+  $$('#bufChips .mini-chip').forEach(b => b.addEventListener('click', () => setBufferFromMeters(Number(b.dataset.m))));
+  $('#selAspect').addEventListener('change', e => { S.cfg.aspect = e.target.value; resetView(); requestRender(); });
+
+  // 比例尺：自动 / 手动 1:N
+  const selScale = $('#selScaleMode'), inpDenom = $('#inpScaleDenom');
+  const applyScaleMode = () => {
+    const manual = selScale.value === 'manual';
+    S.cfg.scaleMode = manual ? 'manual' : 'auto';
+    inpDenom.disabled = !manual;
+    if(manual){
+      if(!(S.cfg.denom > 0)) S.cfg.denom = (S.mapInfo && S.mapInfo.autoDenom) || 5000;
+      if(!inpDenom.value) inpDenom.value = S.cfg.denom;
+      const v = parseFloat(inpDenom.value);
+      if(isFinite(v) && v > 0) S.cfg.denom = v;
+    }
+    resetView(); requestRender();
+  };
+  selScale.addEventListener('change', applyScaleMode);
+  inpDenom.addEventListener('input', () => {
+    const v = parseFloat(inpDenom.value);
+    if(!isFinite(v) || v <= 0) return;
+    S.cfg.denom = clamp(Math.round(v), 50, 2000000);
+    resetView(); requestRender();
+  });
+  inpDenom.addEventListener('change', () => {
+    let v = parseFloat(inpDenom.value);
+    if(!isFinite(v) || v <= 0) v = S.cfg.denom || 5000;
+    S.cfg.denom = clamp(Math.round(v), 50, 2000000);
+    inpDenom.value = S.cfg.denom;
+    resetView(); requestRender();
+  });
+  inpDenom.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); inpDenom.blur(); } });
+
+  // 底图字号（大字版）
+  $('#selFontSize').addEventListener('change', e => { S.cfg.fontMode = e.target.value; requestRender(); });
+
+  // 经纬网
+  $('#chkGrat').addEventListener('change', e => {
+    S.cfg.graticule = e.target.checked;
+    $('#gratSub').hidden = !e.target.checked;
+    requestRender();
+  });
+  $('#selGratStyle').addEventListener('change', e => { S.cfg.gratStyle = e.target.value; requestRender(); });
+
+  // 标题与版式
+  $('#chkTitle').addEventListener('change', e => { S.cfg.showTitle = e.target.checked; requestRender(); });
+  $('#inpTitle').addEventListener('input', e => { S.cfg.title = e.target.value; requestRender(); });
+  $('#inpSubtitle').addEventListener('input', e => { S.cfg.subtitle = e.target.value; S.cfg.subtitleTouched = true; requestRender(); });
+  $('#chkLabels').addEventListener('change', e => { S.cfg.labels = e.target.checked; requestRender(); });
+
+  // 输出尺寸
+  const inpWidth = $('#inpWidth');
+  inpWidth.addEventListener('input', () => {
+    const v = parseFloat(inpWidth.value);
+    if(!isFinite(v)) return;
+    S.cfg.widthCm = clamp(v, 12, 30);
+    requestRender();
+  });
+  inpWidth.addEventListener('change', () => { inpWidth.value = S.cfg.widthCm; });
+  $('#selDpi').addEventListener('change', e => { S.cfg.dpi = parseInt(e.target.value, 10) || 300; requestRender(); });
+  $('#btnExport').addEventListener('click', doExport);
+  $('#btnCopy').addEventListener('click', doCopy);
+
+  // 预览工具
+  $('#btnZoomIn').addEventListener('click', () => { const i = S.mapInfo; if(i) zoomAround(i.mapW / 2, i.mapH / 2, 1.25); });
+  $('#btnZoomOut').addEventListener('click', () => { const i = S.mapInfo; if(i) zoomAround(i.mapW / 2, i.mapH / 2, 0.8); });
+  $('#btnFit').addEventListener('click', () => { resetView(); requestRender(); const inf = computeInfo(); toast(inf && inf.manual ? '已恢复居中构图（比例尺保持 1:' + fmtInt(inf.denom) + '）' : '已恢复按外扩距离自动构图', 'ok', 1800); });
+
+  window.addEventListener('resize', () => { if(S.mapInfo) renderPreview(); });
+  if(window.ResizeObserver){
+    const ro = new ResizeObserver(() => { if(S.mapInfo) renderPreview(); });
+    ro.observe($('#canvasWrap'));
+  }
+}
+
+function init(){
+  $('#byAvatar').src = BRAND.avatar;
+  $('#smAvatar').src = BRAND.avatar;
+  $('#smQr').src = BRAND.qr;
+  $('#bdIntro').textContent = BRAND.intro;
+  buildProvGrid();
+  buildSwatches();
+  bindCanvas();
+  bindEvents();
+  // 初始界面值
+  $('#inpTitle').value = S.cfg.title;
+  $('#inpWidth').value = S.cfg.widthCm;
+  $('#selDpi').value = String(S.cfg.dpi);
+  $('#selAspect').value = S.cfg.aspect;
+  $('#bufVal').value = S.cfg.bufferVal;
+  $('#bufUnit').value = S.cfg.bufferUnit;
+  loadDemo(true);
+}
+
+init();
+})();
+</script>
+</body>
+</html>
