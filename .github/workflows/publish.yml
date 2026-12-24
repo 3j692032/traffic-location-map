@@ -58,6 +58,22 @@ jobs:
             git push
           fi
 
+      - name: Refresh example previews (one-time)
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://litter.catbox.moe/iz4yw1.webp" -o "示例输出/示例_交通位置图_300ppi.webp"
+          curl -fsSL "https://litter.catbox.moe/cnmlk1.webp" -o "示例输出/示例_交通位置图_经纬网_300ppi.webp"
+          curl -fsSL "https://litter.catbox.moe/o8gyik.webp" -o "示例输出/示例_交通位置图_超大字影像_300ppi.webp"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 示例输出/*.webp
+          if git diff --cached --quiet; then
+            echo "Example previews already up to date"
+          else
+            git commit -m "chore: refresh square-frame example previews [skip ci]"
+            git push
+          fi
+
       - name: Verify assets
         run: |
           set -euo pipefail
