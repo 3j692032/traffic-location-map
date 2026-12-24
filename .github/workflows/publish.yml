@@ -1,5 +1,5 @@
 name: Publish Pages & Release
-# Pages source enabled in repository settings
+# Pages source enabled in repository settings; deploy on push
 
 on:
   push:
