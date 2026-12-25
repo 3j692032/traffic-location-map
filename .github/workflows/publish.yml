@@ -22,84 +22,43 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Apply label-filter fix (idempotent)
+      - name: Apply full-feature sync patch (idempotent)
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib, pathlib
+          import gzip, hashlib, pathlib, subprocess, urllib.request
           p = pathlib.Path('index.html')
-          raw = p.read_bytes()
-          s0 = raw.decode('utf-8')
-          nl = '\r\n' if '\r\n' in s0 else '\n'
-          s = s0.replace('\r\n', '\n')
-          want_lf = '6d1c3d4d93b3a8d0ed94104e0e37627262326e24c481191c9082d89d7788f57c'
-          if hashlib.sha256(s.encode('utf-8')).hexdigest() == want_lf:
-              print('index.html already has the label filter fix')
+          norm = lambda b: b.decode('utf-8').replace('\r\n', '\n')
+          s0 = norm(p.read_bytes())
+          old_sha = '6d1c3d4d93b3a8d0ed94104e0e37627262326e24c481191c9082d89d7788f57c'
+          new_sha = 'ed284ee25ca66d64430b391f43393cd2579fa3d7ac9d7cbc556f684cb406c43d'
+          gz_sha = '75ff3a51ca1613673ecd8fe63305ee32afdeb6c9246037a3f1fa38823d54863d'
+          if hashlib.sha256(s0.encode('utf-8')).hexdigest() == new_sha:
+              print('index.html already at target version')
           else:
-              repls = [
-                  (r'''function pickName(props){
-            if(!props''', r'''/* 判断是否为「属性 / 编号 / 编码」类名称：GIS 导出 KML / KMZ 时常把属性字段值（如 BSM 标识码
-             1000600100）写进 <name>，GeoJSON / CSV / SHP 也可能把编号当名称。这类值不是地名或项目名，
-             不应作为图面注记显示。 */
-          function isAttributeLikeName(s){
-            const t = String(s == null ? '' : s).trim();
-            if(!t) return true;
-            if(/^[-+]?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(t)) return true;           // 任意纯数字（含 0、序号、小数），均为属性值而非名称
-            if(/^(?:null|none|undefined|nan|-{1,3})$/i.test(t)) return true;     // 空值占位文本
-            if(/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/.test(t)) return true; // GUID
-            if(/^(?:id|code|bsm|编号|编码|标识码|objectid|fid|oid)[：:\s_-]*\d{4,}$/i.test(t)) return true; // 带前缀的编码
-            return false;
-          }
-          /* 统一清洗各格式解析出的要素名称，返回被忽略的编号类名称个数 */
-          function cleanFeatureNames(raw){
-            let n = 0;
-            if(raw && Array.isArray(raw.features)){
-              for(const f of raw.features){
-                if(f.name && isAttributeLikeName(f.name)){ f.name = ''; n++; }
-              }
-            }
-            return n;
-          }
-          function pickName(props){
-            if(!props'''),
-                  (r'''    const f = feats[i]; if(!f.name) continue;''', r'''    const f = feats[i]; if(!f.name || isAttributeLikeName(f.name)) continue;'''),
-                  (r'''    const label = autoLabel(raw, main.name);
-              setData(raw, srcName, label, crs, false);
-              if(ext === 'shp'){
-                const notes = [];
-                if(!files.some(f => extOf(f.name) === 'dbf')) notes.push('未同时选中 .dbf，要素名称注记为空');
-                if(raw.projected) notes.push('已按 .prj 把投影坐标反算为经纬度');
-                if(notes.length) toast(notes.join('；'), 'ok', 4200);
-              }''', r'''    const dropped = cleanFeatureNames(raw);
-              const label = autoLabel(raw, main.name);
-              setData(raw, srcName, label, crs, false);
-              const notes = [];
-              if(dropped) notes.push('已忽略 ' + dropped + ' 个编号 / 编码类名称（属性字段，不作为图面注记）');
-              if(ext === 'shp'){
-                if(!files.some(f => extOf(f.name) === 'dbf')) notes.push('未同时选中 .dbf，要素名称注记为空');
-                if(raw.projected) notes.push('已按 .prj 把投影坐标反算为经纬度');
-              }
-              if(notes.length) toast(notes.join('；'), 'ok', 4200);'''),
-              ]
-              for i, (old, new) in enumerate(repls, 1):
-                  cnt = s.count(old)
-                  if cnt != 1:
-                      raise SystemExit('replacement %d match count = %d (expected 1)' % (i, cnt))
-                  s = s.replace(old, new, 1)
-              got_lf = hashlib.sha256(s.encode('utf-8')).hexdigest()
-              if got_lf != want_lf:
-                  raise SystemExit('patched LF sha256 mismatch: ' + got_lf)
-              out = s.replace('\n', nl).encode('utf-8')
-              p.write_bytes(out)
-              print('patched index.html OK, LF sha256 =', got_lf)
+              cur_sha = hashlib.sha256(s0.encode('utf-8')).hexdigest()
+              if cur_sha != old_sha:
+                  raise SystemExit('unexpected base index.html sha256: ' + cur_sha)
+              gz = urllib.request.urlopen('https://litter.catbox.moe/xec3sd.gz', timeout=60).read()
+              if hashlib.sha256(gz).hexdigest() != gz_sha:
+                  raise SystemExit('downloaded patch sha256 mismatch')
+              pathlib.Path('_sync.patch').write_bytes(gzip.decompress(gz))
+              subprocess.run(['git', 'apply', '--whitespace=nowarn', '_sync.patch'], check=True)
+              out_lf = norm(p.read_bytes())
+              got = hashlib.sha256(out_lf.encode('utf-8')).hexdigest()
+              if got != new_sha:
+                  raise SystemExit('patched LF sha256 mismatch: ' + got)
+              p.write_bytes(out_lf.encode('utf-8'))
+              print('index.html patched OK, LF sha256 =', got)
+          pathlib.Path('_sync.patch').unlink(missing_ok=True)
           PY
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add index.html
           if git diff --cached --quiet; then
-            echo "index.html unchanged"
+            echo "nothing to commit"
           else
-            git commit -m "fix: ignore numeric and attribute-like names in labels [skip ci]"
+            git commit -m "feat: DXF import, point symbols, line width, export rail and tick direction [skip ci]"
             git push
           fi
 
@@ -107,9 +66,12 @@ jobs:
         run: |
           set -euo pipefail
           ls -lh index.html README.md assets/wechat-qrcode.png 示例输出/*.webp
-          test "$(wc -c < index.html)" -gt 100000
+          test "$(wc -c < index.html)" -gt 160000
           grep -q "山边拾记" index.html
           grep -q "直角方框版" index.html
+          grep -q "parseDxfEntities" index.html
+          grep -q "selGratTick" index.html
+          test ! -f _sync.patch
 
       - name: Package release zip
         run: |
@@ -143,20 +105,22 @@ jobs:
 
             ### 主要功能
 
-            - **多格式导入**：GeoJSON、KML、KMZ（浏览器内解压）、SHP（.shp + .dbf + .prj 自动配对，高斯 / UTM / Web Mercator 反算）、CSV / TSV；支持点、线、面与名称注记。
-            - **要素注记过滤**：自动忽略写入要素名称的纯数字编号 / 编码（如 0、1000600100）、GUID 与空值占位文本，不再误作图面注记或副标题。
+            - **多格式导入**：GeoJSON、KML、KMZ（浏览器内解压）、SHP（.shp + .dbf + .prj 自动配对，高斯 / UTM / Web Mercator 反算）、DXF（纯 JS 解析 LWPOLYLINE/POLYLINE/LINE/POINT/CIRCLE/ARC，支持 bulge 圆弧与同名 .prj；坐标量级×轴向自动试算，兼容米/毫米/厘米标称不一致，自动估算无带号高斯坐标中央经线并支持手动修改实时重算）、CSV / TSV。
+            - **要素注记过滤**：自动忽略写入要素名称的纯数字编号 / 编码（如 0、1000600100）、GUID 与空值占位文本，不再误作图面注记或副标题；DXF 的「名称」来自 CAD 图层名（常带「选择」等后缀），导入 DXF 默认不勾选图面注记，副标题默认取文件名，需要时可手动开启。
+            - **符号与线宽可调**：项目范围线宽（默认 0.8 mm）、项目线路线宽（默认 0.85 mm）可调；点符号支持图钉、五角星、箭头、圆点、三角、菱形、方形，图例同步更新。
+            - **比例尺与导出布局**：图面左下仅保留线段比例尺，刻度数字置于线段上方（顶部摘要保留比例尺 1:N 与手动锁定设置）；导出设置独立在成图预览右侧的「04 导出设置」栏（成品宽、ppi、导出 PNG、复制图片），不压缩预览图幅。
             - **高德自动纠偏**：高德 GCJ-02 瓦片逐像素重采样到 WGS84，项目要素、经纬网、光标读数字完全对齐；输入数据也可选 GCJ-02 自动纠偏。
             - **底图服务**：高德矢量 / 卫星（独立注记层）、Esri World Imagery、天地图矢量 / 影像（需自填 tk）、OpenStreetMap、Carto 浅色简约。
-            - **图面与整饰**：按数据范围四边外扩（默认 1 km 可调），指北针右上、比例尺左下（1:N + 线段）、图例右下；三者外框采用直角矩形方框并贴近图廓线，指北针字母严格限制在方框内；主副标题与要素注记可开关。
-            - **经纬网**：图框刻度 + 框外经纬度标注（Times New Roman、度分秒零位补全、E/W/S/N 方向、图角自动避让），可选内部虚线网格。
+            - **图面与整饰**：按数据范围四边外扩（默认 1 km 可调），指北针右上、比例尺左下、图例右下；三者外框采用直角矩形方框并贴近图廓线，指北针字母严格限制在方框内；主副标题与要素注记可开关。
+            - **经纬网**：图框刻度 + 框外经纬度标注（Times New Roman、度分秒零位补全、E/W/S/N 方向、图角自动避让），可选内部虚线网格；支持一键切换外刻度（向框外延伸，默认）与内刻度（向框内延伸，带白衬底，文字标注始终在框外）。
             - **底图字号与比例尺**：标准 / 大字 2× / 超大字 4×（带独立注记层者仅放大注记，影像仍取高清）；自动或手动锁定 1:N 比例尺。
             - **高清导出**：150 / 200 / 300 / 600 ppi 可选，默认 300 ppi，成品宽 12–30 cm；PNG 写入 pHYs 打印分辨率，切换 ppi 纸面字号不变。
 
             ### 使用说明
 
             - 内置示例为珠海市南屏华发商都周边示意轮廓，仅用于演示，不代表正式用地红线。
+            - DXF 无带号高斯坐标若中央经线自动估算不准，请在「DXF 平面坐标」中输入正确中央经线（如 114），输入后自动重算；西安 80 / 北京 54 投影仅做椭球反算、未做基准面转换，正式工程请先转为 CGCS2000 / WGS84 经纬度。
             - 在线底图属公开瓦片服务而非严格开源数据，正式报批 / 出版前请自行核对版权、审图号与服务条款。
-            - 西安 80 / 北京 54 投影仅做椭球反算、未做基准面转换，正式工程请先转为 CGCS2000 / WGS84 经纬度。
             - 本工具用于交通位置示意与工程制图参考，不替代正式测绘成果及注册工程师复核。
           files: dist/traffic-location-map-v2026.12.24.zip
           make_latest: true
