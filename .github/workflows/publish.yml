@@ -22,26 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Sync staged index.html (one-time)
-        env:
-          EXPECTED_SHA256: cd3521055ad64525e6a41febb9abd5e2f8b758824820574bf2dcba424c200474
-          STAGED_URL: https://litter.catbox.moe/9zz01b.html
-        run: |
-          set -euo pipefail
-          cur="$(sha256sum index.html | awk '{print $1}')"
-          if [ "$cur" != "$EXPECTED_SHA256" ]; then
-            curl -fsSL --retry 3 -A "Mozilla/5.0" "$STAGED_URL" -o index.html.new
-            got="$(sha256sum index.html.new | awk '{print $1}')"
-            echo "downloaded sha256: $got"
-            test "$got" = "$EXPECTED_SHA256"
-            mv index.html.new index.html
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add index.html
-            git commit -m "feat: DXF point text association, point size/layer visibility and legend labels [skip ci]"
-            git push origin HEAD:main
-          fi
-
       - name: Verify assets
         run: |
           set -euo pipefail
