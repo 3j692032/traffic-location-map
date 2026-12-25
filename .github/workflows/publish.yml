@@ -35,11 +35,20 @@ jobs:
           gz_sha = '75ff3a51ca1613673ecd8fe63305ee32afdeb6c9246037a3f1fa38823d54863d'
           if hashlib.sha256(s0.encode('utf-8')).hexdigest() == new_sha:
               print('index.html already at target version')
+              p.write_bytes(s0.encode('utf-8'))
           else:
               cur_sha = hashlib.sha256(s0.encode('utf-8')).hexdigest()
               if cur_sha != old_sha:
                   raise SystemExit('unexpected base index.html sha256: ' + cur_sha)
-              gz = urllib.request.urlopen('https://litter.catbox.moe/xec3sd.gz', timeout=60).read()
+              p.write_bytes(s0.encode('utf-8'))
+              url = 'https://litter.catbox.moe/xec3sd.gz'
+              rc = subprocess.run(['curl', '-fsSL', '--retry', '3', '-A', 'Mozilla/5.0', '-o', '_dl.gz', url]).returncode
+              if rc == 0 and pathlib.Path('_dl.gz').exists():
+                  gz = pathlib.Path('_dl.gz').read_bytes()
+              else:
+                  req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+                  gz = urllib.request.urlopen(req, timeout=60).read()
+              pathlib.Path('_dl.gz').unlink(missing_ok=True)
               if hashlib.sha256(gz).hexdigest() != gz_sha:
                   raise SystemExit('downloaded patch sha256 mismatch')
               pathlib.Path('_sync.patch').write_bytes(gzip.decompress(gz))
