@@ -134,6 +134,38 @@ input::placeholder{color:#a9b3ad}
 .brand-mini-bottom img{width:82px; height:82px; border-radius:12px; background:#fff; padding:4px; border:1px solid #d7e5de; flex:none; display:block}
 .brand-mini-bottom span{font-size:11.7px; color:var(--ink2); line-height:1.75}
 
+
+.warn-border{border-color:#e0a12f !important; box-shadow:0 0 0 3px rgba(224,161,47,.18) !important}
+.warn-hint{color:#9a6210; background:#fff8e8; border:1px solid #f2d796; border-radius:8px; padding:6px 9px; font-size:11.4px; line-height:1.55}
+.stage-main{display:flex; align-items:stretch}
+.stage-main .stage-body{flex:1 1 auto; min-width:0}
+.export-panel{width:232px; flex:0 0 232px; padding:16px 15px 14px; background:linear-gradient(180deg,#eaf6ee 0%,#f8fcfa 100%); border-left:1px solid #cde5d6; position:relative; display:flex; flex-direction:column; gap:10px}
+.export-title{display:flex; align-items:center; gap:8px}
+.export-title h2{margin:0; font-size:14px; font-weight:800; color:#123527; letter-spacing:.04em}
+.export-badge-row{display:flex; align-items:center}
+.export-badge{font-size:11.3px; font-weight:700; color:#fff; background:var(--brand); padding:3px 10px; border-radius:999px; letter-spacing:.02em}
+.export-controls{display:flex; flex-direction:column; gap:9px; width:100%}
+.exp-field{display:flex; flex-direction:column; gap:4px; width:100%}
+.exp-field>span{font-size:11.6px; font-weight:700; color:#285b46}
+.exp-field input,.exp-field select{height:36px; border-color:#b4d3c3; background:#fff}
+.export-panel .export-btns{display:flex; flex-direction:column; align-items:stretch; gap:8px; margin:0; width:100%}
+.export-panel .export-btns .btn.primary{width:100%; min-width:0; height:45px; font-size:13.5px; padding:0 8px; gap:6px}
+.export-panel .export-btns .btn.ghost{width:100%; height:36px; padding:0 8px; font-size:12.3px}
+.export-meta{display:flex; flex-direction:column; gap:6px; margin-top:auto; padding-top:10px; border-top:1px dashed #c8e0d1}
+.export-meta .hint{font-size:11.2px; line-height:1.6; color:#3f6050}
+.export-meta .exp-tip{color:#6f8178; font-size:11px}
+@media (max-width:1240px){
+  .export-panel{width:210px; flex-basis:210px; padding:14px 12px 12px}
+  .export-panel .export-btns .btn.primary{font-size:12.4px; padding:0 4px; gap:4px}
+  .export-panel .export-btns .btn.primary svg{width:15px; height:15px}
+}
+@media (max-width:980px){
+  .stage-main{flex-direction:column}
+  .export-panel{width:auto; flex:none; order:2; border-left:0; border-top:2px solid #c6e3d1; padding:13px 14px}
+  .export-panel .export-controls{flex-direction:row; flex-wrap:wrap}
+  .export-panel .exp-field{width:150px}
+}
+
 /* ---------- stage (preview) ---------- */
 .stage-card{position:sticky; top:76px; background:rgba(255,255,255,.92); border:1px solid rgba(23,37,30,.08); border-radius:20px; box-shadow:var(--shadow); overflow:hidden; min-width:0}
 .stage-head{display:flex; align-items:center; gap:10px; padding:12px 18px; border-bottom:1px solid rgba(23,37,30,.07); flex-wrap:wrap}
@@ -236,9 +268,9 @@ input::placeholder{color:#a9b3ad}
       <div class="card-h"><span class="num">01</span><h2>项目位置</h2><span class="hint-r">点 / 线 / 面</span></div>
       <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="选择或拖入项目位置文件">
         <div class="dz-ic"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
-        <div class="dz-tx"><b>点击选择，或把文件拖到这里</b><span>支持 GeoJSON、KML、KMZ、SHP（可带 .dbf / .prj）、CSV</span></div>
+        <div class="dz-tx"><b>点击选择，或把文件拖到这里</b><span>支持 GeoJSON、KML、KMZ、SHP、DXF（可附 .prj）、CSV</span></div>
       </div>
-      <input type="file" id="fileInput" accept=".geojson,.json,.kml,.kmz,.shp,.dbf,.prj,.csv,.txt,.tsv" multiple hidden>
+      <input type="file" id="fileInput" accept=".geojson,.json,.kml,.kmz,.shp,.dbf,.prj,.dxf,.csv,.txt,.tsv" multiple hidden>
       <div id="dataInfo" class="datainfo" hidden></div>
       <div class="row gap8 mt10">
         <button class="btn ghost sm" id="btnDemo" type="button">加载示例数据</button>
@@ -251,7 +283,41 @@ input::placeholder{color:#a9b3ad}
           <option value="gcj02">GCJ-02（高德、腾讯地图坐标）</option>
         </select>
       </div>
-      <p class="hint" style="margin-top:8px">导图时底图统一到 WGS84：高德瓦片自动做 GCJ-02 → WGS84 纠偏，项目数据、经纬网与经纬度标注完全对齐。输入数据请提供经纬度坐标；SHP 请同时选中同名 .dbf（取名称）和 .prj（取坐标系，高斯/UTM 投影会自动反算）；KMZ 会在浏览器内直接解压读取。</p>
+      <div class="field" style="margin-top:10px">
+        <span>DXF 平面坐标（米制时指定中央经线）</span>
+        <div class="input-group sel-first">
+          <select id="selDxfOrder" aria-label="DXF 坐标轴顺序">
+            <option value="auto">自动识别轴向</option>
+            <option value="yx">测量习惯：X=北 / Y=东</option>
+            <option value="xy">常规习惯：X=东 / Y=北</option>
+          </select>
+          <input type="number" id="inpDxfCm" list="cmDatalist" min="72" max="136" step="1" placeholder="中央经线，如 114" inputmode="decimal" aria-label="DXF 中央经线">
+          <datalist id="cmDatalist">
+            <option value="75"></option>
+            <option value="78"></option>
+            <option value="81"></option>
+            <option value="84"></option>
+            <option value="87"></option>
+            <option value="90"></option>
+            <option value="93"></option>
+            <option value="96"></option>
+            <option value="99"></option>
+            <option value="102"></option>
+            <option value="105"></option>
+            <option value="108"></option>
+            <option value="111"></option>
+            <option value="114"></option>
+            <option value="117"></option>
+            <option value="120"></option>
+            <option value="123"></option>
+            <option value="126"></option>
+            <option value="129"></option>
+            <option value="132"></option>
+          </datalist>
+        </div>
+        <p class="hint warn-hint" id="dxfCmHint" hidden style="margin-top:7px"></p>
+      </div>
+      <p class="hint" style="margin-top:8px">导图时底图统一到 WGS84。经纬度文件按上方坐标系处理；SHP 建议带同名 .dbf 与 .prj；KMZ 浏览器内解压；DXF 支持多段线、线、点、圆、圆弧，经纬度自动识别，米制高斯坐标优先读带号或同名 .prj，否则填上方中央经线（填好后自动重算，无需重新选文件）。</p>
     </section>
 
     <!-- 02 底图 -->
@@ -330,6 +396,28 @@ input::placeholder{color:#a9b3ad}
         <span>项目要素配色</span>
         <div class="swatches" id="swatches"></div>
       </div>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field">
+          <span>范围线宽（mm）</span>
+          <input type="number" id="inpPolyW" min="0.3" max="5" step="0.1" value="0.8" inputmode="decimal">
+        </div>
+        <div class="field">
+          <span>线路线宽（mm）</span>
+          <input type="number" id="inpLineW" min="0.3" max="6" step="0.05" value="0.85" inputmode="decimal">
+        </div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <span>点符号样式</span>
+        <select id="selPointSymbol">
+          <option value="pin">图钉（定位针）</option>
+          <option value="star">五角星</option>
+          <option value="arrow">箭头</option>
+          <option value="circle">圆点</option>
+          <option value="triangle">三角形</option>
+          <option value="diamond">菱形</option>
+          <option value="square">方形</option>
+        </select>
+      </div>
       <div class="toggles">
         <label class="switch"><input type="checkbox" id="chkTitle" checked><span class="track"></span><span class="lbl">显示主副标题</span></label>
         <label class="switch"><input type="checkbox" id="chkLabels" checked><span class="track"></span><span class="lbl">显示要素名称注记</span></label>
@@ -340,40 +428,14 @@ input::placeholder{color:#a9b3ad}
             <option value="frame">图框刻度 + 框外经纬度标注（参考样式）</option>
             <option value="lines">内部经纬网 + 图框刻度 + 标注</option>
           </select>
-        </div>
-      </div>
-    </section>
-
-    <!-- 04 输出 -->
-    <section class="card">
-      <div class="card-h"><span class="num">04</span><h2>导出设置</h2><span class="hint-r">PNG · 300 ppi</span></div>
-      <div class="grid2">
-        <div class="field">
-          <span>成品宽度（cm）</span>
-          <input type="number" id="inpWidth" min="12" max="30" step="0.5" value="16" inputmode="decimal">
-        </div>
-        <div class="field">
-          <span>输出分辨率</span>
-          <select id="selDpi">
-            <option value="150">150 ppi（草稿）</option>
-            <option value="200">200 ppi</option>
-            <option value="300" selected>300 ppi（推荐印刷）</option>
-            <option value="600">600 ppi（高清）</option>
+          <span style="margin-top:8px">经纬度刻度方向</span>
+          <select id="selGratTick">
+            <option value="out">外刻度（刻度线向图框外延伸）</option>
+            <option value="in">内刻度（刻度线向图框内延伸）</option>
           </select>
         </div>
       </div>
-      <p class="hint" id="outInfo" style="margin-top:9px">导入数据后自动计算输出尺寸</p>
-      <div class="export-btns">
-        <button class="btn primary" id="btnExport" type="button">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
-          <span id="btnExportLabel">导出 PNG（300 ppi）</span>
-        </button>
-        <button class="btn ghost" id="btnCopy" type="button">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
-          复制图片到剪贴板
-        </button>
-      </div>
-      <p class="hint" style="margin-top:10px">PNG 已写入打印分辨率（pHYs 元数据），插入 Word / WPS 按所选 ppi 的物理尺寸显示；切换 300 / 600 ppi 只让像素更密，版面与底图注记的字号（纸面 mm）保持不变；指北针固定在右上角、比例尺在左下角、图例在右下角。</p>
+      <p class="hint" style="margin-top:10px">需要导出成图？导出设置已移至成图预览右侧的<b>「04 导出设置」</b>栏，调好参数即可直接点「导出 PNG」。</p>
     </section>
 
     <!-- 公众号名片（页面常驻） -->
@@ -407,12 +469,13 @@ input::placeholder{color:#a9b3ad}
         <button class="tool-text" id="btnFit" type="button" title="恢复按外扩距离自动构图">适配范围</button>
       </div>
     </div>
-    <div class="stage-body">
+    <div class="stage-main">
+      <div class="stage-body">
       <div class="canvas-wrap" id="canvasWrap">
         <div class="empty-state" id="emptyState" style="display:none">
           <div class="empty-ic"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.4"/></svg></div>
           <b>还没有项目位置数据</b>
-          <span>导入 GeoJSON / KML / KMZ / SHP / CSV（经纬度）文件，或先加载示例数据看看成图效果。</span>
+          <span>导入 GeoJSON / KML / KMZ / SHP / DXF / CSV 文件，或先加载示例数据看看成图效果。</span>
           <div class="empty-btns">
             <button class="btn primary" id="btnEmptyDemo" type="button">加载示例</button>
             <button class="btn ghost" id="btnEmptyPick" type="button">选择文件</button>
@@ -420,9 +483,39 @@ input::placeholder{color:#a9b3ad}
         </div>
         <canvas id="mapCanvas" aria-label="交通位置图成图预览"></canvas>
       </div>
-      <div class="busy-overlay" id="busyOverlay" aria-hidden="true">
-        <div class="busy-box"><span class="spinner"></span><span id="busyText">正在导出…</span></div>
+        <div class="busy-overlay" id="busyOverlay" aria-hidden="true">
+          <div class="busy-box"><span class="spinner"></span><span id="busyText">正在导出…</span></div>
+        </div>
       </div>
+      <aside class="export-panel" id="exportPanel" aria-label="导出设置">
+        <div class="export-title"><span class="num">04</span><h2>导出设置</h2></div>
+        <div class="export-badge-row"><span class="export-badge" id="exportBadge">PNG · 300 ppi</span></div>
+        <div class="export-controls">
+          <label class="exp-field"><span>成品宽度（cm）</span><input type="number" id="inpWidth" min="12" max="30" step="0.5" value="16" inputmode="decimal"></label>
+          <label class="exp-field"><span>输出分辨率</span>
+            <select id="selDpi">
+              <option value="150">150 ppi（草稿）</option>
+              <option value="200">200 ppi</option>
+              <option value="300" selected>300 ppi（推荐印刷）</option>
+              <option value="600">600 ppi（高清）</option>
+            </select>
+          </label>
+        </div>
+        <div class="export-btns">
+          <button class="btn primary" id="btnExport" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></svg>
+            <span id="btnExportLabel">导出 PNG（300 ppi）</span>
+          </button>
+          <button class="btn ghost" id="btnCopy" type="button">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            复制图片到剪贴板
+          </button>
+        </div>
+        <div class="export-meta">
+          <span class="hint" id="outInfo">导入数据后自动计算输出尺寸</span>
+          <span class="hint exp-tip">已写入 pHYs 打印分辨率；切换 ppi 纸面字号不变。</span>
+        </div>
+      </aside>
     </div>
     <div class="stage-foot">
       <span id="coordOut">光标：—</span>
@@ -523,9 +616,10 @@ const S = {
     bufferVal: 1, bufferUnit: 'km', aspect: 'auto',
     scaleMode: 'auto', denom: 5000,
     widthCm: 16, dpi: 300, color: '#e03131',
-    showTitle: true, labels: true, graticule: false, gratStyle: 'frame', fontMode: 'std'
+    polyWidth: 0.8, lineWidth: 0.85, pointSymbol: 'pin',
+    showTitle: true, labels: true, graticule: false, gratStyle: 'frame', gratTickDir: 'out', fontMode: 'std'
   },
-  data: null, raw: null,
+  data: null, raw: null, dxfCache: null, dxfLastDropped: 0,
   view: { offX: 0, offY: 0, zoom: 1 },
   mapInfo: null, exportBusy: false
 };
@@ -1112,13 +1206,326 @@ function parseShp(buf, recNames, prj){
   return { features: out, projected: isProj };
 }
 
+/* ---------- DXF（ASCII 组码解析：LWPOLYLINE / POLYLINE / LINE / POINT / CIRCLE / ARC） ---------- */
+function projectorFromPrj(prj){
+  if(!prj || !prj.projected) return null;
+  if(prj.webMerc){
+    const R = prj.a || 6378137;
+    return (x, y) => [(x / R) * DEG, (2 * Math.atan(Math.exp(y / R)) - Math.PI / 2) * DEG];
+  }
+  if(prj.centralMeridian === null) throw new Error('无法从 .prj 识别中央经线等投影参数，请先在 CAD / GIS 中转出经纬度 DXF');
+  const p = {
+    a: prj.a, invF: prj.invF, k0: prj.k0 == null ? 1 : prj.k0, lat0: prj.lat0 == null ? 0 : prj.lat0,
+    centralMeridian: prj.centralMeridian, falseE: prj.falseE == null ? 500000 : prj.falseE, falseN: prj.falseN == null ? 0 : prj.falseN
+  };
+  return (x, y) => invTransverseMercator(x, y, p);
+}
+function dxfUnescape(s){
+  return String(s || '').replace(/\\U\+([0-9A-Fa-f]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/\\P/g, ' ').trim();
+}
+function decodeDxfBuffer(buf){
+  const head = new Uint8Array(buf, 0, Math.min(22, buf.byteLength));
+  let htxt = ''; for(let i = 0; i < head.length; i++) htxt += String.fromCharCode(head[i]);
+  if(htxt.indexOf('AutoCAD Binary DXF') === 0){
+    throw new Error('这是二进制 DXF，请先在 AutoCAD / CAD 软件中「另存为 → ASCII DXF」后再导入');
+  }
+  let txt;
+  try{ txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch(e){ try{ txt = new TextDecoder('gb18030').decode(buf); } catch(e2){ txt = new TextDecoder().decode(buf); } }
+  return txt;
+}
+function dxfBulgeMidPts(x0, y0, x1, y1, b){
+  const dx = x1 - x0, dy = y1 - y0, c = Math.hypot(dx, dy);
+  if(c < 1e-12 || Math.abs(b) < 1e-8) return [];
+  const nx = -dy / c, ny = dx / c; // 弦左侧法线
+  const d = c * (1 - b * b) / (4 * b);
+  const cx = (x0 + x1) / 2 + nx * d, cy = (y0 + y1) / 2 + ny * d;
+  const R = c * (1 + b * b) / (4 * Math.abs(b));
+  const a0 = Math.atan2(y0 - cy, x0 - cx), th = 4 * Math.atan(b);
+  const n = Math.max(4, Math.min(48, Math.ceil(Math.abs(th) * 6)));
+  const out = [];
+  for(let k = 1; k < n; k++){
+    const a = a0 + th * (k / n);
+    out.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]);
+  }
+  return out;
+}
+function dxfLayerLabel(f){
+  for(const kv of f){
+    if(kv[0] === 8){
+      const v = dxfUnescape(kv[1]);
+      if(!v || isAttributeLikeName(v) || /^(?:defpoints|layer\s*\d*|图层\s*\d*)$/i.test(v)) return '';
+      return v.slice(0, 40);
+    }
+  }
+  return '';
+}
+function parseDxfEntities(text){
+  const pairs = [];
+  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).filter(l => l.trim() !== '');
+  for(let li = 0; li + 1 < lines.length;){
+    const code = parseInt(lines[li].trim(), 10);
+    if(!isFinite(code)){ li++; continue; }
+    pairs.push([code, lines[li + 1].trim()]);
+    li += 2;
+  }
+  let insunits = 0, entStart = -1, entEnd = pairs.length;
+  let section = '', inHeader = false;
+  for(let i = 0; i < pairs.length; i++){
+    const c = pairs[i][0], v = pairs[i][1];
+    if(c === 0 && v.toUpperCase() === 'SECTION'){
+      section = (pairs[i + 1] && pairs[i + 1][0] === 2) ? pairs[i + 1][1].toUpperCase() : '';
+      inHeader = section === 'HEADER';
+      if(section === 'ENTITIES' && entStart < 0) entStart = i + 2;
+      i++; continue;
+    }
+    if(c === 0 && v.toUpperCase() === 'ENDSEC'){ inHeader = false; if(entStart >= 0){ entEnd = i; break; } section = ''; continue; }
+    if(inHeader && c === 9 && v.toUpperCase() === '$INSUNITS'){
+      for(let k = i + 1; k < Math.min(i + 6, pairs.length); k++){ if(pairs[k][0] === 70){ insunits = parseInt(pairs[k][1], 10) || 1; break; } }
+    }
+  }
+  if(entStart < 0) throw new Error('DXF 中没有 ENTITIES 实体段（文件可能为空或格式有误）');
+  const unitScaleMap = { 0: 1, 1: 0.0254, 2: 0.3048, 4: 0.001, 5: 0.01, 6: 1, 7: 1000, 14: 0.1 };
+  const unitScale = unitScaleMap[insunits] == null ? 1 : unitScaleMap[insunits];
+  const ep = pairs.slice(entStart, entEnd);
+  const out = [];
+  let skippedPaper = 0;
+
+  const fieldNum = (f, code, def) => {
+    for(const kv of f) if(kv[0] === code){ const n = parseFloat(kv[1]); if(isFinite(n)) return n; }
+    return def;
+  };
+  const makePoly = (verts, closed, name) => {
+    // verts: [{x, y, b}]
+    const raw = [];
+    const count = verts.length;
+    const segN = closed ? count : count - 1;
+    for(let k = 0; k < segN; k++){
+      const v0 = verts[k], v1 = verts[(k + 1) % count];
+      if(k === 0) raw.push([v0.x, v0.y]);
+      const mid = dxfBulgeMidPts(v0.x, v0.y, v1.x, v1.y, v0.b || 0);
+      for(const m of mid) raw.push(m);
+      raw.push([v1.x, v1.y]);
+    }
+    if(raw.length < (closed ? 3 : 2)) return;
+    if(closed){
+      if(Math.hypot(raw[0][0] - raw[raw.length - 1][0], raw[0][1] - raw[raw.length - 1][1]) < 1e-9) raw.pop();
+      if(raw.length >= 3) out.push({ kind: 'polygon', rings: [raw], name });
+    } else out.push({ kind: 'line', pts: raw, name });
+  };
+
+  let i = 0;
+  while(i < ep.length){
+    if(ep[i][0] !== 0){ i++; continue; }
+    const type = ep[i][1].toUpperCase();
+    let j = i + 1; const f = [];
+    while(j < ep.length && ep[j][0] !== 0){ f.push(ep[j]); j++; }
+    if(type === 'POLYLINE'){
+      const verts = []; let k = j;
+      while(k < ep.length && ep[k][0] === 0){
+        const vt = ep[k][1].toUpperCase();
+        let m = k + 1; const vf = [];
+        while(m < ep.length && ep[m][0] !== 0){ vf.push(ep[m]); m++; }
+        if(vt === 'SEQEND'){ k = m; break; }
+        if(vt !== 'VERTEX'){ k = m; continue; }
+        verts.push({ x: fieldNum(vf, 10, NaN), y: fieldNum(vf, 20, NaN), b: fieldNum(vf, 42, 0) });
+        k = m;
+      }
+      const flags = fieldNum(f, 70, 0), inPaper = String(fieldNum(f, 67, 0)) === '1';
+      if(inPaper){ skippedPaper++; i = k; continue; }
+      const vv = verts.filter(v => isFinite(v.x) && isFinite(v.y));
+      if(vv.length >= 2) makePoly(vv, (flags & 1) !== 0, dxfLayerLabel(f));
+      i = k; continue;
+    }
+    i = j;
+    if(String(fieldNum(f, 67, 0)) === '1'){ skippedPaper++; continue; }
+    const name = dxfLayerLabel(f);
+    if(type === 'LWPOLYLINE'){
+      const vv = [];
+      for(const kv of f){
+        if(kv[0] === 10){ const x = parseFloat(kv[1]); if(isFinite(x)) vv.push({ x, y: NaN, b: 0 }); }
+        else if(kv[0] === 20 && vv.length && !isFinite(vv[vv.length - 1].y)){ vv[vv.length - 1].y = parseFloat(kv[1]); }
+        else if(kv[0] === 42 && vv.length){ vv[vv.length - 1].b = parseFloat(kv[1]) || 0; }
+      }
+      const valid = vv.filter(v => isFinite(v.x) && isFinite(v.y));
+      if(valid.length >= 2) makePoly(valid, (fieldNum(f, 70, 0) & 1) !== 0, name);
+    } else if(type === 'LINE'){
+      const x1 = fieldNum(f, 10, NaN), y1 = fieldNum(f, 20, NaN), x2 = fieldNum(f, 11, NaN), y2 = fieldNum(f, 21, NaN);
+      if([x1, y1, x2, y2].every(isFinite) && (x1 !== x2 || y1 !== y2)) out.push({ kind: 'line', pts: [[x1, y1], [x2, y2]], name });
+    } else if(type === 'POINT'){
+      const x = fieldNum(f, 10, NaN), y = fieldNum(f, 20, NaN);
+      if(isFinite(x) && isFinite(y)) out.push({ kind: 'point', pts: [[x, y]], name });
+    } else if(type === 'CIRCLE'){
+      const cx = fieldNum(f, 10, NaN), cy = fieldNum(f, 20, NaN), r = fieldNum(f, 40, NaN);
+      if(isFinite(cx) && isFinite(cy) && r > 0){
+        const ring = [];
+        for(let k = 0; k < 32; k++){ const a = k / 32 * Math.PI * 2; ring.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+        out.push({ kind: 'polygon', rings: [ring], name });
+      }
+    } else if(type === 'ARC'){
+      const cx = fieldNum(f, 10, NaN), cy = fieldNum(f, 20, NaN), r = fieldNum(f, 40, NaN);
+      let a0 = fieldNum(f, 50, NaN), a1 = fieldNum(f, 51, NaN);
+      if(isFinite(cx) && isFinite(cy) && r > 0 && isFinite(a0) && isFinite(a1)){
+        while(a1 <= a0) a1 += 360;
+        const span = a1 - a0, n = Math.max(8, Math.min(96, Math.ceil(span / 4))), pts = [];
+        for(let k = 0; k <= n; k++){ const a = (a0 + span * k / n) * RAD; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
+        out.push({ kind: 'line', pts, name });
+      }
+    }
+  }
+  if(!out.length) throw new Error('DXF 中未找到可导入的点线面实体（支持 LWPOLYLINE、POLYLINE、LINE、POINT、CIRCLE、ARC；多行文字 / 标注 / 图块引用请先在 CAD 中分解或转换为多段线）');
+  return { ents: out, unitScale, insunits, skippedPaper };
+}
+
+function dxfToLonLat(parsed, opts){
+  const { ents, unitScale, insunits } = parsed;
+  const prj = opts.prj;
+  const prjConv = prj && prj.projected ? projectorFromPrj(prj) : null;
+  const UNIT_NAMES = { 0: '无单位', 1: '英寸', 2: '英尺', 4: '毫米', 5: '厘米', 6: '米', 7: '千米', 14: '分米' };
+
+  // 收集样本原始坐标（暂不直接乘 $INSUNITS，避免模板头声明毫米而实体按米绘制时整体缩小 1000 倍）
+  const xs = [], ys = [], sample = [];
+  for(const f of ents){
+    const list = f.kind === 'polygon' ? f.rings[0] : f.pts;
+    for(let i = 0; i < list.length && sample.length < 4000; i += Math.max(1, Math.floor(list.length / 20))){
+      sample.push(list[i]); xs.push(list[i][0]); ys.push(list[i][1]);
+    }
+  }
+  const median = arr => { const a = arr.slice().sort((p, q) => p - q); return a[Math.floor(a.length / 2)]; };
+  const mx = median(xs), my = median(ys);
+  const scales = [];
+  for(const s of [1, unitScale]) if(isFinite(s) && s > 0 && scales.indexOf(s) < 0) scales.push(s);
+  const inChina = (lon, lat) => lon > 73 && lon < 135.5 && lat > 15 && lat < 55.5;
+
+  // 1) 已是经纬度（且未强制使用投影 .prj）
+  const looksGeo = Math.abs(mx) <= 180 && Math.abs(my) <= 90;
+  if(!prjConv && looksGeo){
+    return { raw: { features: ents }, crs: opts.inputCrs || 'wgs84', notes: ['DXF 坐标识别为经纬度，按当前输入坐标系处理'] };
+  }
+
+  // 2) 同名 .prj 投影：联合试算轴向与单位尺度，选样本落入合理范围的组合
+  if(prjConv){
+    const ordList = opts.order === 'yx' ? ['yx', 'xy'] : ['xy', 'yx'];
+    let bestFit = null;
+    for(const ord of ordList){
+      for(const ms of scales){
+        let bad = 0;
+        for(const pt of sample){
+          const q = ord === 'yx' ? prjConv(pt[1] * ms, pt[0] * ms) : prjConv(pt[0] * ms, pt[1] * ms);
+          if(!inChina(q[0], q[1])) bad++;
+        }
+        const sc = bad * 100 + (ms === 1 ? 0 : 0.2) + (opts.order !== 'auto' && opts.order === ord ? -0.5 : 0);
+        if(!bestFit || sc < bestFit.sc) bestFit = { ord, ms, sc };
+      }
+    }
+    const ord = bestFit.ord, ms = bestFit.ms;
+    const convPt = (x0, y0) => ord === 'yx' ? prjConv(y0 * ms, x0 * ms) : prjConv(x0 * ms, y0 * ms);
+    const unitNote = ms !== 1 ? '，绘图单位已换算为米' : (unitScale !== 1 ? '（$INSUNITS 与坐标量级不符，已按米直接读取）' : '');
+    return {
+      raw: { features: convertDxfEntities(ents, convPt) }, crs: 'wgs84',
+      notes: ['DXF 已按同名 .prj 投影参数反算为经纬度（' + (ord === 'yx' ? 'X=北/Y=东' : 'X=东/Y=北') + unitNote + '）']
+    };
+  }
+
+  // 3) 自动识别高斯投影平面坐标：对（轴向 × 米制尺度 × 中央经线）联合候选打分
+  const orderKeys = opts.order === 'yx' ? ['yx'] : (opts.order === 'xy' ? ['xy'] : ['yx', 'xy']);
+  const cmUser = (isFinite(opts.cm) && opts.cm >= 72 && opts.cm <= 136) ? opts.cm : null;
+  const refLon = (isFinite(opts.refLon) && opts.refLon > 70 && opts.refLon < 140) ? opts.refLon : null;
+  const guessCm = Math.min(135, Math.max(75, Math.round((refLon || 114) / 3) * 3));
+  const pGauss = cm => ({ a: 6378137, invF: 298.257222101, k0: 1, lat0: 0, centralMeridian: cm, falseE: 500000, falseN: 0 });
+  const candidates = [];
+
+  for(const ord of orderKeys){
+    for(const ms of scales){
+      const me = median(sample.map(pt => (ord === 'yx' ? pt[1] : pt[0]) * ms));
+      const mn = median(sample.map(pt => (ord === 'yx' ? pt[0] : pt[1]) * ms));
+      // 中国范围高斯北坐标（米）约 100–650 万；该尺度下北坐标不符则直接排除此尺度（识别出 mm 模板头画米图的错标）
+      if(mn < 1000000 || mn > 6500000) continue;
+      if(me >= 10000000 && me < 60000000){
+        const zn = Math.floor(me / 1e6), shift = zn * 1e6;
+        const cms = [];
+        if(cmUser) cms.push(cmUser);
+        cms.push(zn * 3);
+        if(zn >= 13 && zn <= 23) cms.push(zn * 6 - 3);
+        for(const cm of cms) if(cm > 60 && cm < 150) candidates.push({ ord, ms, cm, strip: shift, est: false });
+      } else if(me > -200000 && me < 1200000){
+        if(cmUser) candidates.push({ ord, ms, cm: cmUser, strip: 0, est: false });
+        else candidates.push({ ord, ms, cm: guessCm, strip: 0, est: true });
+      }
+    }
+  }
+
+  const seen = new Set(), uniq = [];
+  for(const c of candidates){ const key = c.ord + '|' + c.ms + '|' + c.cm + '|' + c.strip; if(!seen.has(key)){ seen.add(key); uniq.push(c); } }
+
+  const scoreCand = c => {
+    const p = pGauss(c.cm);
+    let offPen = 0, bad = 0, n = 0;
+    for(const pt of sample){
+      const x = (c.ord === 'yx' ? pt[1] : pt[0]) * c.ms - c.strip;
+      const y = (c.ord === 'yx' ? pt[0] : pt[1]) * c.ms;
+      const q = invTransverseMercator(x, y, p);
+      n++;
+      offPen += Math.abs(x - 500000) / 100000;
+      if(!inChina(q[0], q[1])) bad++;
+    }
+    return { score: bad * 10000 + offPen / n + (c.strip ? 0.01 : 0) + (c.ord === 'xy' ? 0 : 0.0002) };
+  };
+  let best = null, bestSc = null;
+  for(const c of uniq){ const sc = scoreCand(c); if(!bestSc || sc.score < bestSc.score){ best = c; bestSc = sc; } }
+  if(best && bestSc.score < 5000){
+    const p = pGauss(best.cm);
+    const convPt = (x0, y0) => {
+      const x = (best.ord === 'yx' ? y0 : x0) * best.ms - best.strip;
+      const y = (best.ord === 'yx' ? x0 : y0) * best.ms;
+      return invTransverseMercator(x, y, p);
+    };
+    const unitTxt = best.ms !== 1 ? '绘图单位（' + (UNIT_NAMES[insunits] || ('$INSUNITS=' + insunits)) + '）已换算为米'
+      : (unitScale !== 1 ? '文件头声明单位为' + (UNIT_NAMES[insunits] || ('$INSUNITS=' + insunits)) + '，但坐标量级为米，已按米制读取' : '单位：米');
+    const notes = [
+      'DXF 已按高斯投影反算（中央经线 ' + best.cm + '°E，' + (best.ord === 'yx' ? 'X=北/Y=东' : 'X=东/Y=北') + (best.strip ? '，已去除带号' : '') + '，' + unitTxt + '）'
+    ];
+    if(best.est){
+      notes.push('中央经线暂估为 ' + best.cm + '°E（文件无带号前缀），若底图位置偏移请在「DXF 中央经线」输入准确值，输入即自动重算');
+    }
+    return { raw: { features: convertDxfEntities(ents, convPt) }, crs: 'wgs84', notes, projInfo: { cm: best.cm, order: best.ord, estimated: best.est } };
+  }
+
+  throw new Error('DXF 为米制平面坐标（中位 X=' + mx.toFixed(1) + '，Y=' + my.toFixed(1) + '），未能可靠反算。若属于独立 / 施工坐标系（非 50 万假东的国家高斯坐标），请同时拖入同名 .prj 或先在 CAD / GIS 中转为经纬度；否则请在「DXF 中央经线」输入当地准确中央经线并核对坐标轴向。');
+}
+function convertDxfEntities(ents, convPt){
+  const out = [];
+  for(const f of ents){
+    if(f.kind === 'polygon'){
+      const rings = f.rings.map(r => r.map(p => convPt(p[0], p[1])));
+      if(rings[0] && rings[0].length >= 3) out.push({ kind: 'polygon', rings, name: f.name || '' });
+    } else if(f.kind === 'line'){
+      const pts = f.pts.map(p => convPt(p[0], p[1]));
+      if(pts.length >= 2) out.push({ kind: 'line', pts, name: f.name || '' });
+    } else {
+      out.push({ kind: 'point', pts: f.pts.map(p => convPt(p[0], p[1])), name: f.name || '' });
+    }
+  }
+  return out;
+}
+function readDxfOpts(){
+  const cmEl = $('#inpDxfCm'), ordEl = $('#selDxfOrder');
+  const cmRaw = cmEl && cmEl.dataset.estimated !== '1' ? parseFloat(cmEl.value) : NaN;
+  let refLon = NaN;
+  if(S.data && S.data.bbox) refLon = (S.data.bbox[0] + S.data.bbox[2]) / 2;
+  return { order: ordEl ? ordEl.value : 'auto', cm: (isFinite(cmRaw) && cmRaw >= 72 && cmRaw <= 136) ? cmRaw : null, inputCrs: S.cfg.inputCrs, refLon };
+}
+function parseDxfData(text, opts){
+  const p = parseDxfEntities(text);
+  return dxfToLonLat(p, opts);
+}
 function parseAny(name, text){
   const ext = (String(name).split('.').pop() || '').toLowerCase();
   const t = text.replace(/^\uFEFF/, '').trim();
   if(ext === 'kml') return parseKML(text);
   if(ext === 'csv' || ext === 'tsv' || ext === 'txt') return parseTable(text);
   if(ext === 'geojson' || ext === 'json') return parseGeoJSON(text);
-  if(['zip','gpx','dxf','dwg','mif','tab','xlsx','xls'].indexOf(ext) >= 0){
+  if(['zip','gpx','dwg','mif','tab','xlsx','xls'].indexOf(ext) >= 0){
     throw new Error('暂不支持 .' + ext + ' 文件，请在 GIS 软件中导出为 GeoJSON、KML/KMZ、SHP 或 CSV（经纬度）后再上传');
   }
   if(t.charAt(0) === '{' || t.charAt(0) === '['){ return parseGeoJSON(text); }
@@ -1459,18 +1866,24 @@ function drawGraticuleFrame(ctx, info){
   ctx.lineWidth = Math.max(1, mm(0.22)); ctx.strokeStyle = '#1b2a24';
   ctx.strokeRect(oc, oc, info.W - oc * 2, info.H - oc * 2);
   ctx.translate(info.mapX, info.mapY);
-  // 刻度线：沿图廓四边向外伸
-  ctx.lineCap = 'butt'; ctx.lineWidth = Math.max(1, mm(0.3)); ctx.strokeStyle = '#1b2a24';
-  ctx.beginPath();
-  for(const l of g.lngs){
-    ctx.moveTo(l.x, 0); ctx.lineTo(l.x, -tick);
-    ctx.moveTo(l.x, info.mapH); ctx.lineTo(l.x, info.mapH + tick);
-  }
-  for(const l of g.lats){
-    ctx.moveTo(0, l.y); ctx.lineTo(-tick, l.y);
-    ctx.moveTo(info.mapW, l.y); ctx.lineTo(info.mapW + tick, l.y);
-  }
-  ctx.stroke();
+  // 刻度线：支持朝图廓外伸（默认）或朝图廓内伸；经纬度数值标注始终位于框外
+  const inward = S.cfg.gratTickDir === 'in';
+  const sg = inward ? 1 : -1;
+  ctx.lineCap = 'butt';
+  const traceTicks = () => {
+    ctx.beginPath();
+    for(const l of g.lngs){
+      ctx.moveTo(l.x, 0); ctx.lineTo(l.x, sg * tick);
+      ctx.moveTo(l.x, info.mapH); ctx.lineTo(l.x, info.mapH - sg * tick);
+    }
+    for(const l of g.lats){
+      ctx.moveTo(0, l.y); ctx.lineTo(sg * tick, l.y);
+      ctx.moveTo(info.mapW, l.y); ctx.lineTo(info.mapW - sg * tick, l.y);
+    }
+  };
+  if(inward){ ctx.lineWidth = Math.max(1, mm(0.8)); ctx.strokeStyle = 'rgba(255,255,255,0.78)'; traceTicks(); ctx.stroke(); }
+  ctx.lineWidth = Math.max(1, mm(0.3)); ctx.strokeStyle = '#1b2a24';
+  traceTicks(); ctx.stroke();
   // 经纬度标注
   ctx.font = '400 ' + fs + 'px ' + FONT_SERIF;
   ctx.fillStyle = '#101814'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1513,6 +1926,51 @@ function drawPin(ctx, x, y, pm, color, s){
   ctx.restore();
 }
 
+function drawPointSymbol(ctx, x, y, pm, color, s, kind){
+  s = s || 1;
+  kind = kind || 'pin';
+  if(kind === 'pin'){ drawPin(ctx, x, y, pm, color, s); return; }
+  const mm = v => v * pm * s;
+  ctx.save();
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  const halo = () => { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = mm(1.5); ctx.stroke(); };
+  if(kind === 'circle'){
+    const r = mm(2.65);
+    ctx.beginPath(); ctx.arc(x, y, r + mm(0.55), 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = color; ctx.fill();
+  } else if(kind === 'star'){
+    const R = mm(3.75), r = R * 0.42;
+    ctx.beginPath();
+    for(let i = 0; i < 10; i++){
+      const a = -Math.PI / 2 + i * Math.PI / 5, rad = (i % 2 === 0) ? R : r;
+      const px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+      if(i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath(); halo(); ctx.fillStyle = color; ctx.fill();
+  } else if(kind === 'arrow'){
+    ctx.beginPath();
+    ctx.moveTo(x, y - mm(4.0));
+    ctx.lineTo(x + mm(2.9), y + mm(0.2));
+    ctx.lineTo(x + mm(1.15), y + mm(0.2));
+    ctx.lineTo(x + mm(1.15), y + mm(3.5));
+    ctx.lineTo(x - mm(1.15), y + mm(3.5));
+    ctx.lineTo(x - mm(1.15), y + mm(0.2));
+    ctx.lineTo(x - mm(2.9), y + mm(0.2));
+    ctx.closePath(); halo(); ctx.fillStyle = color; ctx.fill();
+  } else if(kind === 'triangle'){
+    ctx.beginPath();
+    ctx.moveTo(x, y - mm(3.4)); ctx.lineTo(x + mm(3.2), y + mm(2.5)); ctx.lineTo(x - mm(3.2), y + mm(2.5));
+    ctx.closePath(); halo(); ctx.fillStyle = color; ctx.fill();
+  } else if(kind === 'diamond'){
+    ctx.beginPath();
+    ctx.moveTo(x, y - mm(3.5)); ctx.lineTo(x + mm(3.1), y); ctx.lineTo(x, y + mm(3.5)); ctx.lineTo(x - mm(3.1), y);
+    ctx.closePath(); halo(); ctx.fillStyle = color; ctx.fill();
+  } else {
+    const hw = mm(2.55);
+    ctx.beginPath(); ctx.rect(x - hw, y - hw, hw * 2, hw * 2); halo(); ctx.fillStyle = color; ctx.fill();
+  }
+  ctx.restore();
+}
 function lineMid(pts){
   let total = 0; const seg = [];
   for(let i = 1; i < pts.length; i++){
@@ -1579,6 +2037,7 @@ function drawFeatures(ctx, info){
   const cfg = S.cfg;
   const feats = S.data.features;          // 始终按 WGS84 绘制；高德底图已在 drawTiles 中纠偏到 WGS84
   const col = cfg.color, pm = info.pxmm, mm = v => v * pm;
+  const pw = clamp(Number(cfg.polyWidth) || 0.8, 0.2, 10), lw = clamp(Number(cfg.lineWidth) || 0.85, 0.2, 10);
   ctx.save();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
@@ -1594,8 +2053,8 @@ function drawFeatures(ctx, info){
       ctx.closePath();
     }
     ctx.fillStyle = hexA(col, 0.17); ctx.fill('evenodd');
-    ctx.lineWidth = mm(1.9); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
-    ctx.lineWidth = mm(0.8); ctx.strokeStyle = col; ctx.stroke();
+    ctx.lineWidth = mm(pw + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+    ctx.lineWidth = mm(pw); ctx.strokeStyle = col; ctx.stroke();
   }
   // 2) 线
   for(const f of feats){
@@ -1605,8 +2064,8 @@ function drawFeatures(ctx, info){
       const q = toMap(f.pts[i][0], f.pts[i][1], info);
       if(i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
     }
-    ctx.lineWidth = mm(1.9); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
-    ctx.lineWidth = mm(0.85); ctx.strokeStyle = col; ctx.stroke();
+    ctx.lineWidth = mm(lw + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+    ctx.lineWidth = mm(lw); ctx.strokeStyle = col; ctx.stroke();
   }
   // 3) 名称注记
   if(cfg.labels) drawLabels(ctx, info, feats, mm);
@@ -1614,7 +2073,7 @@ function drawFeatures(ctx, info){
   for(const f of feats){
     if(f.kind !== 'point') continue;
     const p = toMap(f.pts[0][0], f.pts[0][1], info);
-    drawPin(ctx, p[0], p[1], pm, col, 1);
+    drawPointSymbol(ctx, p[0], p[1], pm, col, 1, cfg.pointSymbol);
   }
   ctx.restore();
 }
@@ -1735,26 +2194,20 @@ function fmtDist(v, L, withUnit){
 function drawScaleBar(ctx, info){
   const mm = v => v * info.pxmm, inset = mm(0.9);
   const L = niceFloor(info.spanX * 0.20);
-  const barPx = L / info.mpp, barMm = barPx / mm(1);
-  const denom = info.denom;
-  const ratioText = '比例尺 1:' + fmtInt(denom);
-  const rfs = mm(2.75), lfs = mm(2.25);
+  const barPx = L / info.mpp;
+  const lfs = mm(2.25);
   ctx.save();
-  ctx.font = '700 ' + rfs + 'px ' + FONT; const rw = ctx.measureText(ratioText).width;
   ctx.font = '600 ' + lfs + 'px ' + FONT;
   const l0 = fmtDist(0, L, false), l1 = fmtDist(L / 2, L, false), l2 = fmtDist(L, L, true);
   const w0 = ctx.measureText(l0).width, w2 = ctx.measureText(l2).width;
-  const padX = mm(2.8), padT = mm(2.2), padB = mm(2.0);
-  const rH = rfs * 1.25, gap1 = mm(1.15), barH = mm(1.35), gap2 = mm(0.95), lH = lfs * 1.3;
+  const padX = mm(2.8), padT = mm(1.9), padB = mm(1.8);
+  const barH = mm(1.35), gap2 = mm(0.95), lH = lfs * 1.3;
   const barStart = padX + w0 / 2;
-  const contentW = Math.max(rw, barStart + barPx + w2 / 2, barStart + barPx);
-  const w = contentW + padX * 2, h = padT + rH + gap1 + barH + gap2 + lH + padB;
+  const contentW = Math.max(barStart + barPx + w2 / 2, barStart + barPx);
+  const w = contentW + padX * 2, h = padT + lH + gap2 + barH + padB;
   const x = inset, y = info.mapH - inset - h;
   panel(ctx, x, y, w, h, 0, mm, true);
-  ctx.fillStyle = '#1a2822'; ctx.font = '700 ' + rfs + 'px ' + FONT;
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillText(ratioText, x + padX, y + padT + rH / 2);
-  const barX = x + barStart, barY = y + padT + rH + gap1;
+  const barX = x + barStart, barY = y + padT + lH + gap2;
   ctx.fillStyle = '#ffffff'; ctx.fillRect(barX, barY, barPx, barH);
   ctx.fillStyle = '#1b2a24';
   ctx.fillRect(barX, barY, barPx / 4, barH);
@@ -1762,7 +2215,7 @@ function drawScaleBar(ctx, info){
   ctx.lineWidth = Math.max(1, mm(0.2)); ctx.strokeStyle = '#1b2a24';
   ctx.strokeRect(barX, barY, barPx, barH);
   ctx.font = '600 ' + lfs + 'px ' + FONT; ctx.fillStyle = '#1b2a24'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ly = barY + barH + gap2 + lH / 2;
+  const ly = y + padT + lH / 2;
   ctx.fillText(l0, barX, ly);
   ctx.fillText(l1, barX + barPx / 2, ly);
   ctx.fillText(l2, barX + barPx, ly);
@@ -1772,6 +2225,7 @@ function drawScaleBar(ctx, info){
 function drawLegend(ctx, info){
   const mm = v => v * info.pxmm, inset = mm(0.9);
   const col = S.cfg.color, prov = PROVIDERS[info.prov];
+  const pwL = Math.min(clamp(Number(S.cfg.polyWidth) || 0.8, 0.2, 10), 2.4), lwL = Math.min(clamp(Number(S.cfg.lineWidth) || 0.85, 0.2, 10), 3.0);
   const has = { point: false, line: false, polygon: false };
   for(const f of S.data.features) has[f.kind] = true;
   const items = [];
@@ -1805,12 +2259,13 @@ function drawLegend(ctx, info){
   for(const it of items){
     const midY = cy + rowH / 2, sx = x + padX;
     if(it.kind === 'point'){
-      drawPin(ctx, sx + symW / 2, midY + mm(2.05), info.pxmm, col, 0.46);
+      const ps = S.cfg.pointSymbol || 'pin';
+      drawPointSymbol(ctx, sx + symW / 2, midY + (ps === 'pin' ? mm(2.05) : 0), info.pxmm, col, ps === 'pin' ? 0.46 : 0.82, ps);
     } else if(it.kind === 'line'){
       ctx.save(); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx + mm(0.4), midY); ctx.lineTo(sx + symW - mm(0.4), midY);
-      ctx.lineWidth = mm(1.9); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
-      ctx.lineWidth = mm(0.85); ctx.strokeStyle = col; ctx.stroke();
+      ctx.lineWidth = mm(lwL + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.stroke();
+      ctx.lineWidth = mm(lwL); ctx.strokeStyle = col; ctx.stroke();
       ctx.restore();
     } else if(it.kind === 'grat'){
       ctx.save(); ctx.lineWidth = mm(0.28); ctx.strokeStyle = 'rgba(23,52,40,0.6)'; ctx.setLineDash([mm(1.3), mm(0.85)]);
@@ -1819,7 +2274,7 @@ function drawLegend(ctx, info){
       const bw = mm(5.6), bh = mm(3.8);
       ctx.save(); rr(ctx, sx + (symW - bw) / 2, midY - bh / 2, bw, bh, 0);
       ctx.fillStyle = hexA(col, 0.18); ctx.fill();
-      ctx.lineWidth = mm(0.62); ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
+      ctx.lineWidth = mm(Math.max(0.4, pwL * 0.8)); ctx.strokeStyle = col; ctx.stroke(); ctx.restore();
     }
     ctx.font = '600 ' + ifs + 'px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#1e2c25';
     ctx.fillText(it.text, sx + symW + symGap, midY + mm(0.06));
@@ -1959,6 +2414,7 @@ function updateUI(info){
   ['btnExport', 'btnCopy', 'btnFit'].forEach(id => { const b = $('#' + id); if(b) b.disabled = !hasData || S.exportBusy; });
   ['btnZoomIn', 'btnZoomOut'].forEach(id => { const b = $('#' + id); if(b) b.disabled = !hasData || S.exportBusy || manual; });
   $('#btnExportLabel').textContent = S.exportBusy ? '正在导出…' : '导出 PNG（' + cfg.dpi + ' ppi）';
+  const expBadge = $('#exportBadge'); if(expBadge) expBadge.textContent = 'PNG · ' + cfg.dpi + ' ppi';
 
   if(hasData){
     $('#chipRange').textContent = '图面 ' + (info.spanX / 1000).toFixed(2) + ' × ' + (info.spanY / 1000).toFixed(2) + ' km';
@@ -1976,7 +2432,7 @@ function updateUI(info){
     $('#autoScaleHint').textContent = info.manual
       ? '按当前数据与外扩距离，自动构图约为 1:' + fmtInt(info.autoDenom) + '；手动模式保持 1:' + fmtInt(info.denom) + ' 固定比例尺，图面范围随成品宽度换算，可拖动平移。'
       : '比例尺自动按数据范围与外扩距离计算（当前约 1:' + fmtInt(info.autoDenom) + '）；切换到「手动 1 :」可指定固定比例尺（分母），图面范围随图幅宽度换算，预览可拖动平移。';
-    $('#outInfo').innerHTML = '成品 <b>' + info.W + ' × ' + info.H + ' px</b> · ' + info.dpi + ' ppi · 约 ' + (info.W * info.H / 1e6).toFixed(1) + ' 百万像素<br>打印尺寸约 ' + (info.W / info.dpi * 2.54).toFixed(1) + ' × ' + (info.H / info.dpi * 2.54).toFixed(1) + ' cm（按 ' + info.dpi + ' ppi 插入即为此尺寸）';
+    $('#outInfo').innerHTML = '成品 <b>' + info.W + ' × ' + info.H + ' px</b> · ' + info.dpi + ' ppi · 约 ' + (info.W * info.H / 1e6).toFixed(1) + ' 百万像素 · 打印约 ' + (info.W / info.dpi * 2.54).toFixed(1) + ' × ' + (info.H / info.dpi * 2.54).toFixed(1) + ' cm';
     updateTileStatus(tileStats(info));
   } else {
     $('#chipRange').textContent = '图面 —';
@@ -2074,7 +2530,7 @@ async function renderPosterBlob(info, onProgress){
 }
 function precheckExport(){
   const info = computeInfo();
-  if(!info){ toast('请先导入项目位置数据（GeoJSON / KML / CSV），或点击「加载示例数据」', 'warn'); return null; }
+  if(!info){ toast('请先导入项目位置数据（GeoJSON / KML / DXF / CSV），或点击「加载示例数据」', 'warn'); return null; }
   const prov = PROVIDERS[S.cfg.provider];
   if(prov.needKey && !S.cfg.tk.trim()){
     toast('天地图底图需要先填写服务密钥 tk（可在天地图官网免费申请）', 'warn', 4200);
@@ -2147,12 +2603,63 @@ function setData(raw, src, label, crs, silent){
     toast('已加载 ' + n + ' 个要素（点 ' + cnt.point + ' · 线 ' + cnt.line + ' · 面 ' + cnt.polygon + '）', 'ok');
   }
 }
+function reimportDxf(){
+  if(!S.dxfCache) return;
+  const cmEl = $('#inpDxfCm');
+  if(cmEl && cmEl.dataset.estimated !== '1' && cmEl.value.trim() !== ''){
+    const v = parseFloat(cmEl.value);
+    if(!isFinite(v) || v < 72 || v > 136){
+      updateDxfParamHint(false, '请输入 72–136 范围内的有效中央经线（中国 3° 带一般为 75–132 且是 3 的倍数，如 114、117、120）。');
+      return;
+    }
+  }
+  try{
+    const opts = Object.assign(readDxfOpts(), { prj: S.dxfCache.prj });
+    const d = parseDxfData(S.dxfCache.text, opts);
+    d.srcName = S.dxfCache.srcName;
+    applyDxfParsedClean(d, S.dxfCache.mainName);
+  }catch(err){ toast('DXF 参数重算：' + (err && err.message ? err.message : '失败'), 'err', 6400); }
+}
+function applyDxfParsedClean(d, mainName){
+  syncDxfCmField(d.projInfo);
+  const dropped = cleanFeatureNames(d.raw);
+  const label = String(mainName || '').replace(/\.[^.]+$/, '').slice(0, 40);
+  setData(d.raw, d.srcName, label, d.crs, true);
+  const notes = (d.notes || []).slice();
+  if(dropped) notes.push('已忽略 ' + dropped + ' 个编号 / 编码类名称');
+  const isEst = !!(d.projInfo && d.projInfo.estimated);
+  toast(notes.length ? notes.join('；') : '已按新参数重算 DXF', isEst ? 'warn' : 'ok', isEst ? 7800 : 4600);
+}
+function updateDxfParamHint(estimated, customMsg){
+  const cmEl = $('#inpDxfCm'), hint = $('#dxfCmHint');
+  if(cmEl) cmEl.classList.toggle('warn-border', !!estimated);
+  if(hint){
+    hint.hidden = !(estimated || customMsg);
+    if(customMsg) hint.textContent = customMsg;
+    else if(estimated) hint.textContent = '当前中央经线为估算值（文件坐标无带号前缀），若底图位置不对请在上方选择或输入准确中央经线（72–136，3° 带一般为 3 的倍数），输入后自动重算。';
+  }
+}
+function syncDxfCmField(info){
+  const cmEl = $('#inpDxfCm');
+  if(cmEl){
+    if(info && info.cm){
+      cmEl.dataset.estimated = info.estimated ? '1' : '';
+      if(document.activeElement !== cmEl) cmEl.value = String(info.cm);
+    } else {
+      cmEl.dataset.estimated = '';
+    }
+  }
+  updateDxfParamHint(!!(info && info.estimated));
+}
+
 function loadDemo(silent){
+  S.dxfCache = null;
   S.cfg.inputCrs = 'wgs84';
   const sel = $('#selInputCrs'); if(sel) sel.value = 'wgs84';
   setData({ features: DEMO.features }, DEMO.src, DEMO.label, 'wgs84', silent);
 }
 function clearData(){
+  S.dxfCache = null;
   S.data = null; S.raw = null;
   resetView();
   requestRender();
@@ -2176,10 +2683,11 @@ async function handleFiles(fileList){
   const total = files.reduce((s, f) => s + (f.size || 0), 0);
   if(total > 80 * 1024 * 1024){ toast('文件过大（超过 80 MB），请先在 GIS 中简化要素后再导入', 'warn', 4200); return; }
   try{
-    const MAIN = ['shp', 'geojson', 'json', 'kml', 'kmz', 'csv', 'tsv', 'txt'];
+    S.dxfCache = null; S.dxfLastDropped = 0;
+    const MAIN = ['shp', 'geojson', 'json', 'kml', 'kmz', 'dxf', 'csv', 'tsv', 'txt'];
     const main = files.find(f => MAIN.indexOf(extOf(f.name)) >= 0) || files[0];
     const ext = extOf(main.name);
-    let raw, crs = S.cfg.inputCrs, srcName = main.name;
+    let raw, crs = S.cfg.inputCrs, srcName = main.name, dxfNotes = [], dxfProjInfo = null;
     if(ext === 'kmz'){
       raw = await parseKmzBuffer(await main.arrayBuffer());
     } else if(ext === 'shp'){
@@ -2204,20 +2712,40 @@ async function handleFiles(fileList){
         if(big) throw new Error('SHP 坐标为米制投影值（如 CGCS2000 高斯投影 / UTM）。请把同名 .prj 文件一起选中以自动反算，或先在 GIS 中转为 WGS84 经纬度');
         if(prjF) crs = 'wgs84'; // .prj 为地理坐标系（WGS84 / CGCS2000）
       }
+    } else if(ext === 'dxf'){
+      const base = baseOf(main.name);
+      const prjF = files.find(f => extOf(f.name) === 'prj' && baseOf(f.name) === base) || files.find(f => extOf(f.name) === 'prj');
+      const prjTxt = prjF ? await prjF.text() : '';
+      const prj = prjTxt ? parsePrj(prjTxt) : null;
+      const text = decodeDxfBuffer(await main.arrayBuffer());
+      srcName = main.name + (prjF ? ' + ' + prjF.name : '');
+      S.dxfCache = { text, mainName: main.name, srcName, prj };
+      const d = parseDxfData(text, Object.assign(readDxfOpts(), { prj }));
+      raw = d.raw; crs = d.crs; dxfNotes = d.notes || []; dxfProjInfo = d.projInfo || null;
     } else {
       const text = await main.text();
       raw = parseAny(main.name, text);
     }
     const dropped = cleanFeatureNames(raw);
-    const label = autoLabel(raw, main.name);
+    // DXF 的 name 来自 CAD 图层名（常带「选择」等后缀或纯图层代号），默认不在图面绘制名称注记，避免污染成图；
+    // 需要时用户可手动勾选「显示要素名称注记」，参数重算不会覆盖其选择。
+    if(ext === 'dxf'){
+      S.cfg.labels = false;
+      const chk = $('#chkLabels'); if(chk) chk.checked = false;
+    }
+    const label = ext === 'dxf'
+      ? String(main.name || '').replace(/\.[^.]+$/, '').slice(0, 40)
+      : autoLabel(raw, main.name);
     setData(raw, srcName, label, crs, false);
-    const notes = [];
+    if(ext === 'dxf') syncDxfCmField(dxfProjInfo);
+    const notes = dxfNotes.slice();
     if(dropped) notes.push('已忽略 ' + dropped + ' 个编号 / 编码类名称（属性字段，不作为图面注记）');
     if(ext === 'shp'){
       if(!files.some(f => extOf(f.name) === 'dbf')) notes.push('未同时选中 .dbf，要素名称注记为空');
       if(raw.projected) notes.push('已按 .prj 把投影坐标反算为经纬度');
     }
-    if(notes.length) toast(notes.join('；'), 'ok', 4200);
+    const estCm = !!(dxfProjInfo && dxfProjInfo.estimated);
+    if(notes.length) toast(notes.join('；'), estCm ? 'warn' : 'ok', estCm ? 7800 : 4200);
   }catch(err){
     console.error(err);
     toast('读取失败：' + (err && err.message ? err.message : '无法解析该文件'), 'err', 6400);
@@ -2362,6 +2890,7 @@ function bindEvents(){
   $('#btnClear').addEventListener('click', clearData);
   $('#selInputCrs').addEventListener('change', e => {
     S.cfg.inputCrs = e.target.value;
+    if(S.dxfCache){ reimportDxf(); return; }
     if(!S.raw) return;
     try{
       const c = canonicalize(S.raw.features, S.cfg.inputCrs);
@@ -2423,6 +2952,22 @@ function bindEvents(){
   });
   inpDenom.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); inpDenom.blur(); } });
 
+  // DXF 平面坐标重算（填好中央经线或切换轴向自动重算）
+  let dxfInputTimer = null;
+  $('#selDxfOrder').addEventListener('change', e => { if(S.dxfCache) reimportDxf(); });
+  $('#inpDxfCm').addEventListener('input', e => {
+    e.target.dataset.estimated = '';
+    updateDxfParamHint(false);
+    if(dxfInputTimer) clearTimeout(dxfInputTimer);
+    dxfInputTimer = setTimeout(() => { dxfInputTimer = null; if(S.dxfCache) reimportDxf(); }, 600);
+  });
+  $('#inpDxfCm').addEventListener('change', e => {
+    e.target.dataset.estimated = '';
+    if(dxfInputTimer){ clearTimeout(dxfInputTimer); dxfInputTimer = null; }
+    if(S.dxfCache) reimportDxf();
+  });
+  $('#inpDxfCm').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); e.target.blur(); } });
+
   // 底图字号（大字版）
   $('#selFontSize').addEventListener('change', e => { S.cfg.fontMode = e.target.value; requestRender(); });
 
@@ -2433,12 +2978,28 @@ function bindEvents(){
     requestRender();
   });
   $('#selGratStyle').addEventListener('change', e => { S.cfg.gratStyle = e.target.value; requestRender(); });
+  $('#selGratTick').addEventListener('change', e => { S.cfg.gratTickDir = e.target.value === 'in' ? 'in' : 'out'; requestRender(); });
 
   // 标题与版式
   $('#chkTitle').addEventListener('change', e => { S.cfg.showTitle = e.target.checked; requestRender(); });
   $('#inpTitle').addEventListener('input', e => { S.cfg.title = e.target.value; requestRender(); });
   $('#inpSubtitle').addEventListener('input', e => { S.cfg.subtitle = e.target.value; S.cfg.subtitleTouched = true; requestRender(); });
   $('#chkLabels').addEventListener('change', e => { S.cfg.labels = e.target.checked; requestRender(); });
+
+  // 范围 / 线路线宽与点符号
+  $('#inpPolyW').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    if(!isFinite(v) || v <= 0) return;
+    S.cfg.polyWidth = clamp(v, 0.2, 10); requestRender();
+  });
+  $('#inpPolyW').addEventListener('change', e => { e.target.value = S.cfg.polyWidth; });
+  $('#inpLineW').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    if(!isFinite(v) || v <= 0) return;
+    S.cfg.lineWidth = clamp(v, 0.2, 10); requestRender();
+  });
+  $('#inpLineW').addEventListener('change', e => { e.target.value = S.cfg.lineWidth; });
+  $('#selPointSymbol').addEventListener('change', e => { S.cfg.pointSymbol = e.target.value; requestRender(); });
 
   // 输出尺寸
   const inpWidth = $('#inpWidth');
@@ -2462,6 +3023,7 @@ function bindEvents(){
   if(window.ResizeObserver){
     const ro = new ResizeObserver(() => { if(S.mapInfo) renderPreview(); });
     ro.observe($('#canvasWrap'));
+    const expPanel = $('#exportPanel'); if(expPanel) ro.observe(expPanel);
   }
 }
 
@@ -2479,6 +3041,9 @@ function init(){
   $('#inpWidth').value = S.cfg.widthCm;
   $('#selDpi').value = String(S.cfg.dpi);
   $('#selAspect').value = S.cfg.aspect;
+  $('#inpPolyW').value = S.cfg.polyWidth;
+  $('#inpLineW').value = S.cfg.lineWidth;
+  $('#selPointSymbol').value = S.cfg.pointSymbol;
   $('#bufVal').value = S.cfg.bufferVal;
   $('#bufUnit').value = S.cfg.bufferUnit;
   loadDemo(true);
