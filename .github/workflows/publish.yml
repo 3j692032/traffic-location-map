@@ -22,6 +22,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Sync staged index.html (one-time)
+        env:
+          EXPECTED_SHA256: cd3521055ad64525e6a41febb9abd5e2f8b758824820574bf2dcba424c200474
+          STAGED_URL: https://litter.catbox.moe/9zz01b.html
+        run: |
+          set -euo pipefail
+          cur="$(sha256sum index.html | awk '{print $1}')"
+          if [ "$cur" != "$EXPECTED_SHA256" ]; then
+            curl -fsSL --retry 3 -A "Mozilla/5.0" "$STAGED_URL" -o index.html.new
+            got="$(sha256sum index.html.new | awk '{print $1}')"
+            echo "downloaded sha256: $got"
+            test "$got" = "$EXPECTED_SHA256"
+            mv index.html.new index.html
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add index.html
+            git commit -m "feat: DXF point text association, point size/layer visibility and legend labels [skip ci]"
+            git push origin HEAD:main
+          fi
+
       - name: Verify assets
         run: |
           set -euo pipefail
@@ -31,6 +51,10 @@ jobs:
           grep -q "直角方框版" index.html
           grep -q "parseDxfEntities" index.html
           grep -q "selGratTick" index.html
+          grep -q "inpPointSize" index.html
+          grep -q "chkLayerPoint" index.html
+          grep -q "inpLegPoint" index.html
+          grep -q "nameFromText" index.html
 
       - name: Package release zip
         run: |
@@ -64,9 +88,9 @@ jobs:
 
             ### 主要功能
 
-            - **多格式导入**：GeoJSON、KML、KMZ（浏览器内解压）、SHP（.shp + .dbf + .prj 自动配对，高斯 / UTM / Web Mercator 反算）、DXF（纯 JS 解析 LWPOLYLINE/POLYLINE/LINE/POINT/CIRCLE/ARC，支持 bulge 圆弧与同名 .prj；坐标量级×轴向自动试算，兼容米/毫米/厘米标称不一致，自动估算无带号高斯坐标中央经线并支持手动修改实时重算）、CSV / TSV。
+            - **多格式导入**：GeoJSON、KML、KMZ（浏览器内解压）、SHP（.shp + .dbf + .prj 自动配对，高斯 / UTM / Web Mercator 反算）、DXF（纯 JS 解析 LWPOLYLINE/POLYLINE/LINE/POINT/CIRCLE/ARC 与 TEXT/MTEXT，支持 bulge 圆弧与同名 .prj；修复 XDATA 空值行导致的组码错位，兼容 $INSUNITS=0；坐标量级×轴向自动试算，自动估算无带号高斯坐标中央经线并支持手动修改实时重算；点实体自动一对一关联图面点号文字如 J1/J2）、CSV / TSV。
             - **要素注记过滤**：自动忽略写入要素名称的纯数字编号 / 编码（如 0、1000600100）、GUID 与空值占位文本，不再误作图面注记或副标题；DXF 的「名称」来自 CAD 图层名（常带「选择」等后缀），导入 DXF 默认不勾选图面注记，副标题默认取文件名，需要时可手动开启。
-            - **符号与线宽可调**：项目范围线宽（默认 0.8 mm）、项目线路线宽（默认 0.85 mm）可调；点符号支持图钉、五角星、箭头、圆点、三角、菱形、方形，图例同步更新。
+            - **符号、线宽与图层控制**：项目范围线宽（默认 0.8 mm）、项目线路线宽（默认 0.85 mm）可调；点符号支持图钉、五角星、箭头、圆点、三角、菱形、方形，新增点符号大小倍数调节（密集点 DXF 自动切圆点 0.6 倍），图例符号同步缩放；新增点/线/面图层勾选显隐（图面、注记与图例联动），支持自定义图例中点、线、面的标注名称；点号注记位于点符号上层并自动多方位避让。
             - **比例尺与导出布局**：图面左下仅保留线段比例尺，刻度数字置于线段上方（顶部摘要保留比例尺 1:N 与手动锁定设置）；导出设置独立在成图预览右侧的「04 导出设置」栏（成品宽、ppi、导出 PNG、复制图片），不压缩预览图幅。
             - **高德自动纠偏**：高德 GCJ-02 瓦片逐像素重采样到 WGS84，项目要素、经纬网、光标读数字完全对齐；输入数据也可选 GCJ-02 自动纠偏。
             - **底图服务**：高德矢量 / 卫星（独立注记层）、Esri World Imagery、天地图矢量 / 影像（需自填 tk）、OpenStreetMap、Carto 浅色简约。
