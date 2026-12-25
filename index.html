@@ -406,19 +406,28 @@ input::placeholder{color:#a9b3ad}
           <input type="number" id="inpLineW" min="0.3" max="6" step="0.05" value="0.85" inputmode="decimal">
         </div>
       </div>
-      <div class="field" style="margin-top:10px">
-        <span>点符号样式</span>
-        <select id="selPointSymbol">
-          <option value="pin">图钉（定位针）</option>
-          <option value="star">五角星</option>
-          <option value="arrow">箭头</option>
-          <option value="circle">圆点</option>
-          <option value="triangle">三角形</option>
-          <option value="diamond">菱形</option>
-          <option value="square">方形</option>
-        </select>
+      <div class="grid2" style="margin-top:10px">
+        <div class="field">
+          <span>点符号样式</span>
+          <select id="selPointSymbol">
+            <option value="pin">图钉（定位针）</option>
+            <option value="star">五角星</option>
+            <option value="arrow">箭头</option>
+            <option value="circle">圆点</option>
+            <option value="triangle">三角形</option>
+            <option value="diamond">菱形</option>
+            <option value="square">方形</option>
+          </select>
+        </div>
+        <div class="field">
+          <span>点符号大小（倍）</span>
+          <input type="number" id="inpPointSize" min="0.3" max="4" step="0.1" value="1" inputmode="decimal">
+        </div>
       </div>
       <div class="toggles">
+        <label class="switch"><input type="checkbox" id="chkLayerPoint" checked><span class="track"></span><span class="lbl">显示点图层（取消勾选即去除点）</span></label>
+        <label class="switch"><input type="checkbox" id="chkLayerLine" checked><span class="track"></span><span class="lbl">显示线图层</span></label>
+        <label class="switch"><input type="checkbox" id="chkLayerPoly" checked><span class="track"></span><span class="lbl">显示面图层</span></label>
         <label class="switch"><input type="checkbox" id="chkTitle" checked><span class="track"></span><span class="lbl">显示主副标题</span></label>
         <label class="switch"><input type="checkbox" id="chkLabels" checked><span class="track"></span><span class="lbl">显示要素名称注记</span></label>
         <label class="switch"><input type="checkbox" id="chkGrat"><span class="track"></span><span class="lbl">显示经纬度网（图框刻度 + 经纬度标注）</span></label>
@@ -435,6 +444,13 @@ input::placeholder{color:#a9b3ad}
           </select>
         </div>
       </div>
+      <div class="toggles" style="gap:8px">
+        <div style="font-size:12.2px; font-weight:600; color:var(--ink2)">图例标注名称（可自行修改）</div>
+        <div class="field"><span>点的图例名称</span><input type="text" id="inpLegPoint" maxlength="20" value="项目位置" placeholder="项目位置"></div>
+        <div class="field"><span>线的图例名称</span><input type="text" id="inpLegLine" maxlength="20" value="项目线路" placeholder="项目线路"></div>
+        <div class="field"><span>面的图例名称</span><input type="text" id="inpLegPoly" maxlength="20" value="项目范围" placeholder="项目范围"></div>
+      </div>
+      <p class="hint" style="margin-top:10px">提示：DXF 若有点位注记文字（如 J1、J2 等点号），会自动关联到最近的点；勾选上方「显示要素名称注记」即可在图面显示点号。</p>
       <p class="hint" style="margin-top:10px">需要导出成图？导出设置已移至成图预览右侧的<b>「04 导出设置」</b>栏，调好参数即可直接点「导出 PNG」。</p>
     </section>
 
@@ -616,7 +632,9 @@ const S = {
     bufferVal: 1, bufferUnit: 'km', aspect: 'auto',
     scaleMode: 'auto', denom: 5000,
     widthCm: 16, dpi: 300, color: '#e03131',
-    polyWidth: 0.8, lineWidth: 0.85, pointSymbol: 'pin',
+    polyWidth: 0.8, lineWidth: 0.85, pointSymbol: 'pin', pointSize: 1,
+    showPointLayer: true, showLineLayer: true, showPolyLayer: true,
+    legendPoint: '项目位置', legendLine: '项目线路', legendPoly: '项目范围',
     showTitle: true, labels: true, graticule: false, gratStyle: 'frame', gratTickDir: 'out', fontMode: 'std'
   },
   data: null, raw: null, dxfCache: null, dxfLastDropped: 0,
@@ -841,7 +859,7 @@ function cleanFeatureNames(raw){
   let n = 0;
   if(raw && Array.isArray(raw.features)){
     for(const f of raw.features){
-      if(f.name && isAttributeLikeName(f.name)){ f.name = ''; n++; }
+      if(f.name && !f.nameFromText && isAttributeLikeName(f.name)){ f.name = ''; n++; }
     }
   }
   return n;
@@ -1262,11 +1280,12 @@ function dxfLayerLabel(f){
 }
 function parseDxfEntities(text){
   const pairs = [];
-  const lines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/).filter(l => l.trim() !== '');
-  for(let li = 0; li + 1 < lines.length;){
-    const code = parseInt(lines[li].trim(), 10);
-    if(!isFinite(code)){ li++; continue; }
-    pairs.push([code, lines[li + 1].trim()]);
+  // DXF 组码与值严格两行成对：值行允许为空字符串（如 XDATA 1000 空值），只能对空白组码行单步跳过，否则会错行吞掉后续实体
+  const rawLines = text.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/);
+  for(let li = 0; li + 1 < rawLines.length;){
+    const codeStr = rawLines[li].trim();
+    if(!/^[-+]?\d+$/.test(codeStr)){ li++; continue; }
+    pairs.push([parseInt(codeStr, 10), rawLines[li + 1].trim()]);
     li += 2;
   }
   let insunits = 0, entStart = -1, entEnd = pairs.length;
@@ -1281,7 +1300,7 @@ function parseDxfEntities(text){
     }
     if(c === 0 && v.toUpperCase() === 'ENDSEC'){ inHeader = false; if(entStart >= 0){ entEnd = i; break; } section = ''; continue; }
     if(inHeader && c === 9 && v.toUpperCase() === '$INSUNITS'){
-      for(let k = i + 1; k < Math.min(i + 6, pairs.length); k++){ if(pairs[k][0] === 70){ insunits = parseInt(pairs[k][1], 10) || 1; break; } }
+      for(let k = i + 1; k < Math.min(i + 6, pairs.length); k++){ if(pairs[k][0] === 70){ const iv = parseInt(pairs[k][1], 10); if(isFinite(iv)){ insunits = iv; } break; } }
     }
   }
   if(entStart < 0) throw new Error('DXF 中没有 ENTITIES 实体段（文件可能为空或格式有误）');
@@ -1289,6 +1308,7 @@ function parseDxfEntities(text){
   const unitScale = unitScaleMap[insunits] == null ? 1 : unitScaleMap[insunits];
   const ep = pairs.slice(entStart, entEnd);
   const out = [];
+  const texts = [];
   let skippedPaper = 0;
 
   const fieldNum = (f, code, def) => {
@@ -1340,7 +1360,21 @@ function parseDxfEntities(text){
     i = j;
     if(String(fieldNum(f, 67, 0)) === '1'){ skippedPaper++; continue; }
     const name = dxfLayerLabel(f);
-    if(type === 'LWPOLYLINE'){
+    if(type === 'TEXT' || type === 'MTEXT'){
+      let tx = fieldNum(f, 10, NaN), ty = fieldNum(f, 20, NaN);
+      const ha = fieldNum(f, 72, 0), va = fieldNum(f, 73, 0);
+      if(ha || va){
+        const ax = fieldNum(f, 11, NaN), ay = fieldNum(f, 21, NaN);
+        if(isFinite(ax) && isFinite(ay)){ tx = ax; ty = ay; }
+      }
+      let rawS = '';
+      for(const kv of f){ if(kv[0] === 1) rawS += kv[1]; }
+      rawS = rawS.replace(/\\[Ff][^;]*;/g, '').replace(/\\[ACHQTW][^;]*;/gi, '').replace(/[{}]/g, '');
+      const sTxt = dxfUnescape(rawS).replace(/\s+/g, ' ').trim();
+      if(isFinite(tx) && isFinite(ty) && sTxt && sTxt.length <= 60){
+        texts.push({ x: tx, y: ty, s: sTxt, h: fieldNum(f, 40, 0) });
+      }
+    } else if(type === 'LWPOLYLINE'){
       const vv = [];
       for(const kv of f){
         if(kv[0] === 10){ const x = parseFloat(kv[1]); if(isFinite(x)) vv.push({ x, y: NaN, b: 0 }); }
@@ -1370,6 +1404,35 @@ function parseDxfEntities(text){
         const span = a1 - a0, n = Math.max(8, Math.min(96, Math.ceil(span / 4))), pts = [];
         for(let k = 0; k <= n; k++){ const a = (a0 + span * k / n) * RAD; pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); }
         out.push({ kind: 'line', pts, name });
+      }
+    }
+  }
+  // 将紧邻 POINT 的文字注记（如界址点号 J1、J2）匹配给对应的点作为名称
+  if(texts.length){
+    const ptsIdx = [];
+    out.forEach((f, idx) => { if(f.kind === 'point') ptsIdx.push(idx); });
+    if(ptsIdx.length && (ptsIdx.length * texts.length) <= 1.2e7){
+      const candPairs = [];
+      for(const pi of ptsIdx){
+        const px = out[pi].pts[0][0], py = out[pi].pts[0][1];
+        const cands = [];
+        for(let ti = 0; ti < texts.length; ti++){
+          const t = texts[ti], th = (t.h > 0 && isFinite(t.h)) ? t.h : 1;
+          const isGeoCoord = Math.abs(px) <= 180 && Math.abs(py) <= 90;
+          const tol = isGeoCoord ? Math.max(th * 12, 0.003) : Math.max(th * 12, 1.0);
+          const d = Math.hypot(px - t.x, py - t.y);
+          if(d <= tol) cands.push({ pi, ti, d });
+        }
+        cands.sort((a, b) => a.d - b.d);
+        for(const c of cands.slice(0, 2)) candPairs.push(c);
+      }
+      candPairs.sort((a, b) => a.d - b.d);
+      const usedP = new Set(), usedT = new Set();
+      for(const c of candPairs){
+        if(usedP.has(c.pi) || usedT.has(c.ti)) continue;
+        usedP.add(c.pi); usedT.add(c.ti);
+        out[c.pi].name = texts[c.ti].s;
+        out[c.pi].nameFromText = true;
       }
     }
   }
@@ -1503,7 +1566,7 @@ function convertDxfEntities(ents, convPt){
       const pts = f.pts.map(p => convPt(p[0], p[1]));
       if(pts.length >= 2) out.push({ kind: 'line', pts, name: f.name || '' });
     } else {
-      out.push({ kind: 'point', pts: f.pts.map(p => convPt(p[0], p[1])), name: f.name || '' });
+      out.push({ kind: 'point', pts: f.pts.map(p => convPt(p[0], p[1])), name: f.name || '', nameFromText: !!f.nameFromText });
     }
   }
   return out;
@@ -2007,13 +2070,53 @@ function drawLabels(ctx, info, feats, mm){
   ctx.save();
   ctx.font = '700 ' + mm(3.08) + 'px ' + FONT;
   ctx.lineJoin = 'round';
+  const ps = clamp(Number(S.cfg.pointSize) || 1, 0.2, 5), psCap = Math.min(ps, 2.5);
+  const symRmm = 2.6 * psCap + 0.5;
+  const placedPt = [];
+  // 预先收集所有点的图面坐标，避免文字压到其他点位符号上
+  const allPtXY = [];
+  for(const f of feats){ if(f.kind === 'point' && f.pts[0]) allPtXY.push(toMap(f.pts[0][0], f.pts[0][1], info)); }
   for(let i = 0; i < feats.length; i++){
-    const f = feats[i]; if(!f.name || isAttributeLikeName(f.name)) continue;
-    let x = 0, y = 0, align = 'center', base = 'middle';
+    const f = feats[i]; if(!f.name || (isAttributeLikeName(f.name) && !f.nameFromText)) continue;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if(f.kind === 'point'){
       const p = toMap(f.pts[0][0], f.pts[0][1], info);
-      x = p[0] + mm(4.4); y = p[1] - mm(5.0); align = 'left';
-    } else if(f.kind === 'line'){
+      const off = 2.0 + 1.7 * psCap;
+      const cands = [
+        [ off, -off * 0.55, 'left' ], [ off, off * 0.8, 'left' ],
+        [ -off, -off * 0.55, 'right' ], [ -off, off * 0.8, 'right' ],
+        [ 0, -off * 1.18, 'center' ], [ 0, off * 1.32, 'center' ],
+        [ off * 1.9, -off * 0.1, 'left' ], [ -off * 1.9, -off * 0.1, 'right' ]
+      ];
+      const tw = ctx.measureText(f.name).width, bh = mm(3.5);
+      let chosen = null;
+      for(const c of cands){
+        const tx = p[0] + mm(c[0]), ty = p[1] + mm(c[1]);
+        const bx = c[2] === 'left' ? tx - mm(0.4) : c[2] === 'right' ? tx - tw - mm(0.4) : tx - tw / 2 - mm(0.4);
+        const bw = tw + mm(0.8), by = ty - bh / 2;
+        // 与已放文字框重叠检测
+        let hit = false;
+        for(const b of placedPt){ if(bx < b.x1 && bx + bw > b.x0 && by < b.y1 && by + bh > b.y0){ hit = true; break; } }
+        if(hit) continue;
+        // 与其他点位符号重叠检测（采样框四角与中心到点的距离）
+        for(const q of allPtXY){
+          if(Math.hypot(q[0] - p[0], q[1] - p[1]) < mm(0.3)) continue; // 自身
+          const nx = Math.max(bx, Math.min(q[0], bx + bw)), ny = Math.max(by, Math.min(q[1], by + bh));
+          if(Math.hypot(q[0] - nx, q[1] - ny) < mm(symRmm + 0.4)){ hit = true; break; }
+        }
+        if(!hit){ chosen = { tx, ty, align: c[2], box: { x0: bx, y0: by, x1: bx + bw, y1: by + bh } }; break; }
+      }
+      if(!chosen) continue;
+      placedPt.push(chosen.box);
+      ctx.textAlign = chosen.align;
+      ctx.lineWidth = mm(1.2); ctx.strokeStyle = 'rgba(255,255,255,0.96)';
+      ctx.strokeText(f.name, chosen.tx, chosen.ty);
+      ctx.fillStyle = '#16231d';
+      ctx.fillText(f.name, chosen.tx, chosen.ty);
+      continue;
+    }
+    let x = 0, y = 0, align = 'center', base = 'middle';
+    if(f.kind === 'line'){
       const spts = f.pts.map(p => toMap(p[0], p[1], info));
       const m = lineMid(spts);
       let nx = m.nx, ny = m.ny; if(ny < 0){ nx = -nx; ny = -ny; }
@@ -2038,42 +2141,53 @@ function drawFeatures(ctx, info){
   const feats = S.data.features;          // 始终按 WGS84 绘制；高德底图已在 drawTiles 中纠偏到 WGS84
   const col = cfg.color, pm = info.pxmm, mm = v => v * pm;
   const pw = clamp(Number(cfg.polyWidth) || 0.8, 0.2, 10), lw = clamp(Number(cfg.lineWidth) || 0.85, 0.2, 10);
+  const ps = clamp(Number(cfg.pointSize) || 1, 0.2, 5);
+  const showP = cfg.showPointLayer !== false, showL = cfg.showLineLayer !== false, showPoly = cfg.showPolyLayer !== false;
   ctx.save();
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
   // 1) 面
-  for(const f of feats){
-    if(f.kind !== 'polygon') continue;
-    ctx.beginPath();
-    for(const ring of f.rings){
-      const s = ring.map(p => toMap(p[0], p[1], info));
-      if(!s.length) continue;
-      ctx.moveTo(s[0][0], s[0][1]);
-      for(let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
-      ctx.closePath();
+  if(showPoly){
+    for(const f of feats){
+      if(f.kind !== 'polygon') continue;
+      ctx.beginPath();
+      for(const ring of f.rings){
+        const s = ring.map(p => toMap(p[0], p[1], info));
+        if(!s.length) continue;
+        ctx.moveTo(s[0][0], s[0][1]);
+        for(let i = 1; i < s.length; i++) ctx.lineTo(s[i][0], s[i][1]);
+        ctx.closePath();
+      }
+      ctx.fillStyle = hexA(col, 0.17); ctx.fill('evenodd');
+      ctx.lineWidth = mm(pw + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+      ctx.lineWidth = mm(pw); ctx.strokeStyle = col; ctx.stroke();
     }
-    ctx.fillStyle = hexA(col, 0.17); ctx.fill('evenodd');
-    ctx.lineWidth = mm(pw + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
-    ctx.lineWidth = mm(pw); ctx.strokeStyle = col; ctx.stroke();
   }
   // 2) 线
-  for(const f of feats){
-    if(f.kind !== 'line') continue;
-    ctx.beginPath();
-    for(let i = 0; i < f.pts.length; i++){
-      const q = toMap(f.pts[i][0], f.pts[i][1], info);
-      if(i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+  if(showL){
+    for(const f of feats){
+      if(f.kind !== 'line') continue;
+      ctx.beginPath();
+      for(let i = 0; i < f.pts.length; i++){
+        const q = toMap(f.pts[i][0], f.pts[i][1], info);
+        if(i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]);
+      }
+      ctx.lineWidth = mm(lw + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
+      ctx.lineWidth = mm(lw); ctx.strokeStyle = col; ctx.stroke();
     }
-    ctx.lineWidth = mm(lw + 1.1); ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.stroke();
-    ctx.lineWidth = mm(lw); ctx.strokeStyle = col; ctx.stroke();
   }
-  // 3) 名称注记
-  if(cfg.labels) drawLabels(ctx, info, feats, mm);
-  // 4) 点
-  for(const f of feats){
-    if(f.kind !== 'point') continue;
-    const p = toMap(f.pts[0][0], f.pts[0][1], info);
-    drawPointSymbol(ctx, p[0], p[1], pm, col, 1, cfg.pointSymbol);
+  // 3) 点
+  if(showP){
+    for(const f of feats){
+      if(f.kind !== 'point') continue;
+      const p = toMap(f.pts[0][0], f.pts[0][1], info);
+      drawPointSymbol(ctx, p[0], p[1], pm, col, ps, cfg.pointSymbol);
+    }
+  }
+  // 4) 名称注记（画在符号之后避免被遮挡；仅对当前可见图层绘制）
+  if(cfg.labels){
+    const vis = feats.filter(f => f.kind === 'point' ? showP : f.kind === 'line' ? showL : showPoly);
+    if(vis.length) drawLabels(ctx, info, vis, mm);
   }
   ctx.restore();
 }
@@ -2227,11 +2341,16 @@ function drawLegend(ctx, info){
   const col = S.cfg.color, prov = PROVIDERS[info.prov];
   const pwL = Math.min(clamp(Number(S.cfg.polyWidth) || 0.8, 0.2, 10), 2.4), lwL = Math.min(clamp(Number(S.cfg.lineWidth) || 0.85, 0.2, 10), 3.0);
   const has = { point: false, line: false, polygon: false };
-  for(const f of S.data.features) has[f.kind] = true;
+  for(const f of S.data.features){
+    if(f.kind === 'point' && S.cfg.showPointLayer === false) continue;
+    if(f.kind === 'line' && S.cfg.showLineLayer === false) continue;
+    if(f.kind === 'polygon' && S.cfg.showPolyLayer === false) continue;
+    has[f.kind] = true;
+  }
   const items = [];
-  if(has.point) items.push({ kind: 'point', text: '项目位置' });
-  if(has.line) items.push({ kind: 'line', text: '项目线路' });
-  if(has.polygon) items.push({ kind: 'polygon', text: '项目范围' });
+  if(has.point) items.push({ kind: 'point', text: (S.cfg.legendPoint || '').trim().slice(0, 20) || '项目位置' });
+  if(has.line) items.push({ kind: 'line', text: (S.cfg.legendLine || '').trim().slice(0, 20) || '项目线路' });
+  if(has.polygon) items.push({ kind: 'polygon', text: (S.cfg.legendPoly || '').trim().slice(0, 20) || '项目范围' });
   if(S.cfg.graticule && S.cfg.gratStyle === 'lines') items.push({ kind: 'grat', text: '经纬网' });
   const cred = '底图：' + prov.credit;
   const padX = mm(3.6), padT = mm(3.2), padB = mm(2.8);
@@ -2244,11 +2363,15 @@ function drawLegend(ctx, info){
   let textW = 0; for(const it of items) textW = Math.max(textW, ctx.measureText(it.text).width);
   ctx.font = '500 ' + cfs + 'px ' + FONT;
   let credW = 0; for(const ln of creditLines) credW = Math.max(credW, ctx.measureText(ln).width);
-  const rowH = mm(5.9), titleH = tfs * 1.25;
-  const innerW = Math.max(symW + symGap + textW, credW, mm(16));
+  const baseRowH = mm(5.9), titleH = tfs * 1.25;
+  const legPs = clamp(Number(S.cfg.pointSize) || 1, 0.2, 5), legPsCap = clamp(legPs, 0.25, 3);
+  const psKind = S.cfg.pointSymbol || 'pin';
+  const pointRowH = Math.max(baseRowH, mm((psKind === 'pin' ? 9.0 * 0.46 : 7.6 * 0.82) * legPsCap) + mm(2.2));
+  const sumRowH = items.reduce((acc, it) => acc + (it.kind === 'point' ? pointRowH : baseRowH), 0);
+  const innerW = Math.max(symW + symGap + Math.min(textW, mm(58)), credW, mm(16));
   const w = padX * 2 + innerW;
   const credH = creditLines.length * cfs * 1.5;
-  const h = padT + titleH + mm(1.5) + items.length * rowH + (creditLines.length ? mm(2.4) + credH : 0) + padB;
+  const h = padT + titleH + mm(1.5) + sumRowH + (creditLines.length ? mm(2.4) + credH : 0) + padB;
   const x = info.mapW - inset - w, y = info.mapH - inset - h;
   panel(ctx, x, y, w, h, 0, mm, true);
   // 标题
@@ -2257,10 +2380,11 @@ function drawLegend(ctx, info){
   ctx.fillText('图 例', x + padX + mm(2.3), y + padT + titleH / 2 + mm(0.05));
   let cy = y + padT + titleH + mm(1.5);
   for(const it of items){
+    const rowH = it.kind === 'point' ? pointRowH : baseRowH;
     const midY = cy + rowH / 2, sx = x + padX;
     if(it.kind === 'point'){
       const ps = S.cfg.pointSymbol || 'pin';
-      drawPointSymbol(ctx, sx + symW / 2, midY + (ps === 'pin' ? mm(2.05) : 0), info.pxmm, col, ps === 'pin' ? 0.46 : 0.82, ps);
+      drawPointSymbol(ctx, sx + symW / 2, midY + (ps === 'pin' ? mm(2.05 * legPsCap) : 0), info.pxmm, col, (ps === 'pin' ? 0.46 : 0.82) * legPsCap, ps);
     } else if(it.kind === 'line'){
       ctx.save(); ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(sx + mm(0.4), midY); ctx.lineTo(sx + symW - mm(0.4), midY);
@@ -2732,6 +2856,15 @@ async function handleFiles(fileList){
     if(ext === 'dxf'){
       S.cfg.labels = false;
       const chk = $('#chkLabels'); if(chk) chk.checked = false;
+      const nPtDxf = raw.features.filter(f => f.kind === 'point').length;
+      if(nPtDxf >= 12 && S.cfg.pointSymbol === 'pin'){
+        S.cfg.pointSymbol = 'circle';
+        const selPs = $('#selPointSymbol'); if(selPs) selPs.value = 'circle';
+        if(S.cfg.pointSize === 1){
+          S.cfg.pointSize = 0.6;
+          const inpPs = $('#inpPointSize'); if(inpPs) inpPs.value = '0.6';
+        }
+      }
     }
     const label = ext === 'dxf'
       ? String(main.name || '').replace(/\.[^.]+$/, '').slice(0, 40)
@@ -3000,6 +3133,18 @@ function bindEvents(){
   });
   $('#inpLineW').addEventListener('change', e => { e.target.value = S.cfg.lineWidth; });
   $('#selPointSymbol').addEventListener('change', e => { S.cfg.pointSymbol = e.target.value; requestRender(); });
+  $('#inpPointSize').addEventListener('input', e => {
+    const v = parseFloat(e.target.value);
+    if(!isFinite(v) || v <= 0) return;
+    S.cfg.pointSize = clamp(v, 0.2, 5); requestRender();
+  });
+  $('#inpPointSize').addEventListener('change', e => { e.target.value = S.cfg.pointSize; });
+  $('#chkLayerPoint').addEventListener('change', e => { S.cfg.showPointLayer = e.target.checked; requestRender(); });
+  $('#chkLayerLine').addEventListener('change', e => { S.cfg.showLineLayer = e.target.checked; requestRender(); });
+  $('#chkLayerPoly').addEventListener('change', e => { S.cfg.showPolyLayer = e.target.checked; requestRender(); });
+  $('#inpLegPoint').addEventListener('input', e => { S.cfg.legendPoint = e.target.value; requestRender(); });
+  $('#inpLegLine').addEventListener('input', e => { S.cfg.legendLine = e.target.value; requestRender(); });
+  $('#inpLegPoly').addEventListener('input', e => { S.cfg.legendPoly = e.target.value; requestRender(); });
 
   // 输出尺寸
   const inpWidth = $('#inpWidth');
@@ -3044,6 +3189,13 @@ function init(){
   $('#inpPolyW').value = S.cfg.polyWidth;
   $('#inpLineW').value = S.cfg.lineWidth;
   $('#selPointSymbol').value = S.cfg.pointSymbol;
+  $('#inpPointSize').value = S.cfg.pointSize;
+  $('#chkLayerPoint').checked = S.cfg.showPointLayer !== false;
+  $('#chkLayerLine').checked = S.cfg.showLineLayer !== false;
+  $('#chkLayerPoly').checked = S.cfg.showPolyLayer !== false;
+  $('#inpLegPoint').value = S.cfg.legendPoint;
+  $('#inpLegLine').value = S.cfg.legendLine;
+  $('#inpLegPoly').value = S.cfg.legendPoly;
   $('#bufVal').value = S.cfg.bufferVal;
   $('#bufUnit').value = S.cfg.bufferUnit;
   loadDemo(true);
